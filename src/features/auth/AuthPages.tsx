@@ -175,6 +175,8 @@ export function LoginPage() {
 export function RegisterPage() {
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
+  const [accountType, setAccountType] = useState<'student' | 'parent'>('student');
+  const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [accepted, setAccepted] = useState(false);
@@ -189,6 +191,7 @@ export function RegisterPage() {
     setSuccessMessage(null);
     const formError = validateName(firstName, 'Prénom')
       ?? validateName(lastName, 'Nom')
+      ?? (accountType === 'parent' && phone.trim().length < 5 ? 'Indique un numéro de téléphone valide.' : null)
       ?? validateEmail(email)
       ?? validatePassword(password);
     if (formError) {
@@ -205,8 +208,13 @@ export function RegisterPage() {
       email: normalizeEmail(email),
       password,
       options: {
-        data: { first_name: firstName.trim(), last_name: lastName.trim() },
-        emailRedirectTo: `${window.location.origin}/auth/callback?next=/onboarding`,
+        data: {
+          first_name: firstName.trim(),
+          last_name: lastName.trim(),
+          requested_public_role: accountType,
+          ...(accountType === 'parent' ? { phone: phone.trim() } : {}),
+        },
+        emailRedirectTo: `${window.location.origin}/auth/callback?next=${accountType === 'parent' ? '/parent/dashboard' : '/onboarding'}`,
       },
     });
     if (error) {
@@ -216,19 +224,21 @@ export function RegisterPage() {
     }
     setState('success');
     if (data.session) {
-      navigate('/onboarding', { replace: true });
+      navigate(accountType === 'parent' ? '/parent/dashboard' : '/onboarding', { replace: true });
       return;
     }
     setSuccessMessage('Compte créé. Consulte ta boîte de réception et confirme ton adresse email pour poursuivre.');
   };
 
   return (
-    <AuthFrame title="Crée ton espace." description="Commence par ton compte; tu choisiras ton niveau et ta classe à l’étape suivante.">
+    <AuthFrame title="Crée ton espace." description={accountType === 'parent' ? 'Crée ton compte parent. Ton enfant conserve son propre compte et autorise chaque liaison.' : 'Commence par ton compte; tu choisiras ton niveau et ta classe à l’étape suivante.'}>
       <form className="auth-form" onSubmit={(event) => void submit(event)} noValidate>
+        <label className="form-field"><span>Type de compte</span><select value={accountType} onChange={(event) => setAccountType(event.target.value as 'student' | 'parent')}><option value="student">Élève</option><option value="parent">Parent</option></select></label>
         <div className="form-row-two">
           <TextField label="Prénom" value={firstName} onChange={setFirstName} autoComplete="given-name" placeholder="Ton prénom" />
           <TextField label="Nom" value={lastName} onChange={setLastName} autoComplete="family-name" placeholder="Ton nom" />
         </div>
+        {accountType === 'parent' && <TextField label="Téléphone" type="tel" value={phone} onChange={setPhone} autoComplete="tel" placeholder="+XXX …" />}
         <TextField label="Adresse email" type="email" value={email} onChange={setEmail} autoComplete="email" placeholder="toi@exemple.com" />
         <PasswordField value={password} onChange={setPassword} autoComplete="new-password" label="Créer un mot de passe" />
         <label className="check-field">
@@ -240,7 +250,7 @@ export function RegisterPage() {
         <button className="button button-primary button-wide" type="submit" disabled={!hasSupabaseConfig || state === 'busy'}>
           {state === 'busy' ? 'Création du compte…' : 'Créer mon compte'} <ArrowRight size={17} />
         </button>
-        <p className="form-small-note">L’inscription publique crée un compte étudiant. Les rôles privilégiés ne peuvent pas être choisis ici.</p>
+        <p className="form-small-note">L’inscription crée uniquement un compte élève ou parent. Les rôles enseignant et administrateur ne peuvent pas être choisis ici. {accountType === 'parent' && 'La liaison à un élève exige ensuite son accord.'}</p>
       </form>
       <p className="auth-switch">Tu as déjà un compte ? <Link to="/login">Se connecter</Link></p>
     </AuthFrame>

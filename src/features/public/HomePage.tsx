@@ -5,7 +5,7 @@ import { EDUSCHOLE_LOGO_SRC } from '../../components/Brand';
 const foundations = [
   { icon: BookOpenCheck, title: 'Des cours qui prennent sens', text: 'Des leçons structurées pour comprendre les notions, pas seulement parcourir des documents.', state: 'En préparation' },
   { icon: Lightbulb, title: 'Des explications à ton rythme', text: 'Un accompagnement pédagogique adapté à ton niveau et à tes objectifs.', state: 'EduAI · prévu' },
-  { icon: ShieldCheck, title: 'Un progrès suivi avec confiance', text: 'Un espace pensé pour l’élève et, ensuite, pour les familles qui l’accompagnent.', state: 'Fondations en cours' },
+  { icon: ShieldCheck, title: 'Un progrès suivi avec confiance', text: 'Un espace élève, un suivi familial après consentement et des candidatures enseignantes examinées.', state: 'Espaces par rôle' },
 ];
 
 const schoolStages = [
@@ -17,7 +17,7 @@ const schoolStages = [
 const homeFaq = [
   { question: 'eduschole est-il déjà ouvert aux élèves ?', answer: 'Les fondations du site sont en cours. L’inscription dépend encore de la configuration Supabase; les cours et activités pédagogiques ne sont pas disponibles dans cette Phase 1.' },
   { question: 'EduAI et les cours sont-ils déjà actifs ?', answer: 'Non. Les cours vérifiés et EduAI appartiennent à la vision du produit, mais ne sont pas encore proposés par cette version.' },
-  { question: 'Les parents et les enseignants ont-ils leur espace ?', answer: 'Ces espaces sont prévus après les fondations. Aucun suivi familial ni outil enseignant n’est actif aujourd’hui.' },
+  { question: 'Les parents et les enseignants ont-ils leur espace ?', answer: 'Oui. Les parents créent leur compte et ne consultent les informations d’un élève qu’après son acceptation. Les enseignants doivent déposer une candidature et attendre une validation administrative pour accéder à leur espace.' },
   { question: 'Les tarifs Premium correspondent-ils à une offre en vente ?', answer: 'Non. Les montants affichés sont des propositions indicatives du cahier des charges. Aucun abonnement ni paiement n’est activé.' },
 ];
 
@@ -74,7 +74,7 @@ export function HomePage() {
         <div className="page-wrap roadmap-inner">
           <span className="roadmap-icon"><Sparkles size={20} /></span>
           <div><span className="eyebrow eyebrow-light">CONSTRUIT AVEC SOIN</span><h2>Les fondations sont en place. L’apprentissage se construit ensuite.</h2></div>
-          <p>Le premier espace élève arrive en priorité. Les cours, l’assistant pédagogique et les espaces familles seront ouverts au fil des phases de développement.</p>
+          <p>Les parcours élève, famille et candidature enseignante sont disponibles sous réserve de configuration des services. Les contenus pédagogiques et fonctionnalités sont accessibles selon les espaces et validations associés.</p>
           <Link to="/features" className="roadmap-link">Voir la feuille de route <ArrowRight size={16} /></Link>
         </div>
       </section>
@@ -93,10 +93,10 @@ export function HomePage() {
         <div className="family-art" aria-hidden="true">
           <div className="family-art-ring ring-one" /><div className="family-art-ring ring-two" />
           <div className="family-note family-note-one"><span><Users size={18} /></span><strong>Élèves</strong><small>Au cœur de l’expérience</small></div>
-          <div className="family-note family-note-two"><span><ShieldCheck size={18} /></span><strong>Familles</strong><small>À leurs côtés, bientôt</small></div>
+          <div className="family-note family-note-two"><span><ShieldCheck size={18} /></span><strong>Familles</strong><small>Avec l’accord de l’élève</small></div>
           <div className="family-center"><BookOpenCheck size={42} /><span>eduschole</span></div>
         </div>
-        <div className="family-copy"><span className="eyebrow">UN ENVIRONNEMENT, PLUSIEURS REGARDS</span><h2>L’élève avance.<br /><span>Son entourage l’accompagne.</span></h2><p>eduschole prévoit une place pour les parents et les enseignants, tout en gardant le parcours de l’élève au centre. Ces espaces seront déployés après les fondations de la plateforme.</p><Link className="text-link" to="/about">Lire notre vision <ChevronRight size={17} /></Link></div>
+        <div className="family-copy"><span className="eyebrow">UN ENVIRONNEMENT, PLUSIEURS REGARDS</span><h2>L’élève avance.<br /><span>Son entourage l’accompagne.</span></h2><p>Les parents disposent d’un espace distinct et chaque liaison familiale dépend du consentement de l’élève. Les enseignants accèdent à leur espace après examen et validation administrative de leur candidature.</p><Link className="text-link" to="/about">Lire notre vision <ChevronRight size={17} /></Link></div>
       </section>
 
       <section className="home-pricing page-wrap section-pad">

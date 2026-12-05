@@ -92,3 +92,29 @@ Mettre à jour le nom produit et son slogan dans l’interface, les espaces par 
 ## Préconditions et limites d’intégration
 
 Au dernier contrôle, les deux paramètres Supabase sont absents, le dépôt indique que les migrations précédentes ne sont pas appliquées et il n’existe pas de base/Storage de test confirmé. La phase peut être codée et contrôlée localement sans cela, mais inscription/connexion, politiques RLS, Storage, cours avec données réelles et tests d’accès par rôles resteront non vérifiés en live jusqu’à configuration de Supabase et application ordonnée des migrations 1, 2 puis 3 sur l’instance eduschole vérifiée. Aucun déploiement Vercel ou publication publique n’est inclus dans cette phase.
+
+
+## Harmonisation des parcours Parent, Élève et Enseignant — autorisée localement le 5 décembre 2026
+
+### État de départ
+
+L’audit préalable est consigné dans `EDUSCHOLE_PARCOURS_AUDIT.md`. Le parcours élève, les liaisons code/consentement et les protections RLS/RPC Phase 2 existent et sont conservés; l’inscription parent autonome, les informations parentales détaillées, l’enrichissement de candidature enseignant et les justificatifs privés sont incomplets. Le dépôt local est propre à `75d91147595a6adf95dc3f8dd6d43defeea34812`. Les diagnostics TypeScript gérés sont enregistrés; les contrôles initiaux `pnpm typecheck`, `pnpm lint` et `pnpm test` passent (67 tests). Les deux variables client Supabase sont absentes.
+
+### Architecture et choix d’implémentation
+
+Réutiliser le modèle `profiles`/`student_profiles` et le déclencheur d’authentification existant; étendre celui-ci par une migration additive de sorte qu’un signup public demande uniquement un compte `student` (parcours actuel) ou `parent`, sans jamais accepter teacher/admin. Stocker téléphone dans le profil parent et conserver identité de compte dans `profiles`. Ne pas exiger de compte enfant créé par le parent. Ne pas changer les RPC de code/consentement/décision/révocation ni leurs règles de durée/usage.
+
+Étendre `role_applications` plutôt que remplacer les tables : ajouter les champs professionnels et personnels enseignant, un statut d’examen et de complément, et un historique append-only des décisions. Les fichiers justificatifs seront séparés des contributions pédagogiques dans un bucket privé dédié; objets indexés par UUID du candidat, téléchargements réservés au candidat concerné et à l’admin, taille/type restreints, aucune URL publique. Le parcours candidat peut modifier les informations et envoyer les compléments, mais seule l’administration peut changer de statut, accepter/refuser et activer le rôle; un statut ou fichier seul ne donne aucun privilège.
+
+Étendre le tableau de bord parent avec texte d’accueil exact, état vide et bouton « Ajouter un enfant », réutiliser les flux d’association, rendre visibles compte d’enfants, liens/demandes et accès aux détails. Afficher uniquement les données scolaires déjà autorisées par les RLS et déjà enregistrées. Harmoniser la page publique avec la disponibilité réelle des espaces sans prétendre à une configuration backend active.
+
+### Structure du projet réutilisée
+
+- `src/features/auth/` : choix parent/élève lors de l’inscription et métadonnées nécessaires au déclencheur serveur.
+- `src/features/parents/` : dashboard, ajout/code et vues existantes, sans reconstruction de la liaison.
+- `src/features/access/` : candidature, compléments et suivi de statut.
+- `src/features/administration/` : revue admin, documents et historique des décisions.
+- `src/types/database.ts` : étendre les types existants; conserver les autres types générés.
+- `supabase/migrations/` : unique migration strictement additive pour colonnes/statuts/RPC/RLS/bucket et journal de revue; non appliquée dans cette tâche.
+
+Le test en direct nécessitera les valeurs de configuration Supabase, l’application contrôlée des migrations antérieures et nouvelle, puis des comptes de test distincts. Pas de push GitHub, de migration distante ni de déploiement Vercel autorisé.

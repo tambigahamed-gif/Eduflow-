@@ -135,3 +135,32 @@ Les critères et statuts des Phases 1–3 ci-dessous sont conservés comme histo
 - [x] Résultats locaux : `pnpm lint` réussi; `pnpm typecheck` réussi; `pnpm test` réussi — 49 tests / 7 fichiers; `pnpm build` réussi; `git diff --check` réussi; manifeste JSON valide — 54 routes.
 - [ ] Le build Vite signale un chunk JavaScript minifié de 510,84 kB (avertissement informatif, build réussi). Les parcours visuels authentifiés et intégrations backend ne sont pas testés faute d’environnement Supabase configuré.
 - [ ] Tous les changements restent locaux/non commités dans cette session; aucun SQL, secret, push ou déploiement distant n’a été exécuté.
+
+
+## Harmonisation locale — parcours Parent, Élève et Enseignant (autorisée le 5 décembre 2026)
+
+Audit préalable : `EDUSCHOLE_PARCOURS_AUDIT.md`. Ne pas reconstruire les fonctionnalités existantes; conserver toutes les routes et permissions des phases antérieures. Les cases décrivent les résultats souhaités et restent ouvertes jusqu’à vérification correspondante.
+
+### Inscription et rôles
+
+- [ ] Le parent accède à l’inscription publique, choisit explicitement « Parent », crée un compte séparé avec email et mot de passe (ou Google seulement si déjà configuré), saisit nom, prénom et téléphone, puis se connecte à l’espace parent. L’inscription élève actuelle, son email/mot de passe, son onboarding niveau/classe/série et son accès sans liaison parentale restent opérationnels. Distinguer les informations du compte utilisateur du profil scolaire et ne pas faire créer au parent le compte de l’enfant.
+- [ ] N’autoriser le déclencheur d’inscription qu’aux rôles publics nécessaires Parent ou Élève; aucune inscription ne peut attribuer enseignant ou administrateur. Aucune requête client ne peut modifier ses rôles. Une demande enseignant ne crée pas son profil actif et ne donne aucun accès enseignant.
+
+### Liaison et tableau de bord parent
+
+- [ ] Réutiliser le code de liaison existant : aléatoire, affiché une seule fois, valide 20 minutes, à usage unique, génération limitée à une par minute, invalidé à l’usage ou à expiration. Le parent soumet le code côté serveur; seule l’identité élève correspondante peut accepter/refuser. Ni une demande ni un code ne révèle des informations scolaires avant acceptation.
+- [ ] Permettre plusieurs enfants par parent et plusieurs parents par élève, avec consentement distinct pour chaque lien, révocation par les parties autorisées, aucune consultation après révocation, et conservation de l’historique des demandes/décisions/liens.
+- [ ] Sur le tableau de bord parent sans enfant, afficher exactement : « Bienvenue sur Eduschole. Pour accéder aux informations scolaires de votre enfant, vous devez d'abord associer son compte avec son autorisation. » et un bouton « Ajouter un enfant » qui mène au formulaire de code/demande déjà existant. Afficher aussi les demandes en attente.
+- [ ] Avec liens actifs, afficher nombre, liste/sélecteur et fiches individuelles avec des données distinctes pour l’enfant choisi; n’exposer que profil, informations scolaires et données réelles autorisées par RLS. Montrer état vide honnête si notes, résultats, absences ou activité n’existent pas; ne pas simuler de statistiques. Prévoir les notifications et l’historique de liaison.
+
+### Candidature et décision enseignant
+
+- [ ] Enrichir la candidature existante pour inclure nom/prénom/email (identité liée au compte), téléphone, ville, pays, diplômes, spécialité, matières, niveaux, expérience professionnelle, présentation et motivation; permettre au candidat d’ajouter ou compléter son dossier.
+- [ ] Permettre le dépôt de justificatifs professionnels dans un bucket privé dédié, avec stockage privé; candidat uniquement pour ses propres fichiers et administrateur pour l’examen. Restreindre taille, formats et chemin/identifiant à l’UUID interne; interdire l’accès public et ne pas élargir les politiques du bucket de contributions pédagogiques.
+- [ ] Le candidat peut suivre les états « En attente », « En cours d’examen », « Informations complémentaires demandées », « Acceptée » ou « Refusée », consulter les décisions/motifs, et répondre aux demandes de compléments sans s’attribuer de statut.
+- [ ] L’administration consulte le dossier et ses justificatifs, marque une revue, demande des compléments, accepte/refuse avec motif, et voit l’historique des décisions. Seule sa RPC protégée peut activer le rôle enseignant; les tentatives client et les comptes non approuvés restent rejetés côté serveur/RLS.
+
+### Compatibilité et validation
+
+- [ ] Ajouter uniquement les migrations compatibles et additives nécessaires; ne pas supprimer données/tables, remplacer le modèle Auth, désactiver RLS, modifier des identifiants ou appliquer une migration à la base distante dans cette tâche. Préserver les fonctionnalités et autres espaces existants.
+- [ ] Harmoniser l’interface publique et les parcours parent/élève/enseignant/admin avec l’identité eduschole; vérifier les affichages mobiles et ordinateur. Exécuter lint, typecheck, tests et build; signaler précisément les scénarios live bloqués par l’absence de Supabase. Aucune publication, push GitHub ou déploiement Vercel sans nouvelle autorisation explicite.

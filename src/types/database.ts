@@ -2,6 +2,7 @@ export type AppRole = 'student' | 'parent' | 'teacher' | 'admin';
 export type RequestedRole = Extract<AppRole, 'parent' | 'teacher'>;
 export type SchoolCategory = 'primary' | 'middle' | 'secondary';
 export type RoleApplicationStatus = 'pending' | 'approved' | 'rejected';
+export type TeacherApplicationStatus = 'pending' | 'in_review' | 'changes_requested' | 'approved' | 'rejected';
 export type ParentLinkRequestStatus = 'pending' | 'accepted' | 'rejected' | 'revoked';
 export type ParentLinkStatus = 'active' | 'revoked';
 export type LearningGoalStatus = 'active' | 'paused' | 'achieved';
@@ -125,11 +126,28 @@ export interface Database {
           created_at: string;
           reviewed_at: string | null;
           updated_at: string;
+          review_status: TeacherApplicationStatus;
+          contact_email: string;
+          phone: string;
+          city: string;
+          country: string;
+          degrees: string;
+          specialty: string;
+          experience: string;
+          motivation: string;
         },
         never,
         never
       >;
-      parent_profiles: Table<{ user_id: string; created_at: string }, never, never>;
+      parent_profiles: Table<{ user_id: string; phone: string; created_at: string }, never, { phone?: string }>;
+      teacher_application_reviews: Table<{
+        id: string; application_id: string; reviewer_id: string; status: TeacherApplicationStatus; note: string; created_at: string;
+      }, never, never>;
+      teacher_application_documents: Table<{
+        id: string; application_id: string; user_id: string; object_path: string; file_name: string; mime_type: string; file_size: number; created_at: string;
+      }, {
+        id?: string; application_id: string; user_id: string; object_path: string; file_name: string; mime_type: string; file_size: number; created_at?: string;
+      }, never>;
       teacher_profiles: Table<
         {
           user_id: string;
@@ -346,6 +364,9 @@ export interface Database {
         Returns: string;
       };
       phase2_review_role_application: { Args: { p_application_id: string; p_approve: boolean; p_note?: string | null }; Returns: undefined };
+      phase5_update_parent_phone: { Args: { p_phone: string }; Returns: undefined };
+      phase5_save_teacher_application: { Args: { p_phone: string; p_city: string; p_country: string; p_degrees: string; p_specialty: string; p_experience: string; p_presentation: string; p_motivation: string; p_subjects: string[]; p_levels: string[] }; Returns: string };
+      phase5_review_teacher_application: { Args: { p_application_id: string; p_status: TeacherApplicationStatus; p_note?: string }; Returns: undefined };
       phase2_generate_parent_link_code: { Args: Record<PropertyKey, never>; Returns: string };
       phase2_request_parent_link: { Args: { p_code: string }; Returns: string };
       phase2_decide_parent_link: { Args: { p_request_id: string; p_accept: boolean }; Returns: string | null };
@@ -393,6 +414,7 @@ export interface Database {
       app_role: AppRole;
       school_category: SchoolCategory;
       role_application_status: RoleApplicationStatus;
+      teacher_application_status: TeacherApplicationStatus;
       parent_link_request_status: ParentLinkRequestStatus;
       parent_link_status: ParentLinkStatus;
       learning_goal_status: LearningGoalStatus;

@@ -2,9 +2,10 @@ import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from
 import { AlertCircle, Bell, Check, CheckCircle2, CircleHelp, GraduationCap, Link2, LoaderCircle, LockKeyhole, RefreshCw, Shield, UserRound, Users, X } from 'lucide-react';
 import { useAuth } from '../../app/AuthContext';
 import { supabase } from '../../lib/supabase';
+import { Link } from 'react-router-dom';
 
 type LinkRow = { id: string; parent_user_id: string; student_user_id: string; request_id: string; status: 'active' | 'revoked'; created_at: string; revoked_at: string | null };
-type RequestRow = { id: string; parent_user_id: string; student_user_id: string; status: 'pending' | 'accepted' | 'rejected'; created_at: string; decided_at: string | null };
+type RequestRow = { id: string; parent_user_id: string; student_user_id: string; status: 'pending' | 'accepted' | 'rejected' | 'revoked'; created_at: string; decided_at: string | null };
 type Child = { userId: string; name: string; className: string | null };
 type Activity = { id: string; activity_type: string; title: string; subject: string | null; score: number | null; score_max: number | null; occurred_at: string; details: unknown };
 type Goal = { id: string; title: string; description: string | null; target_date: string | null; status: 'active' | 'paused' | 'achieved'; created_at: string };
@@ -29,17 +30,22 @@ function LoadState({ loading, error, retry }: { loading: boolean; error: string 
 function useParentLinks() {
   const { user } = useAuth();
   const [links, setLinks] = useState<LinkRow[]>([]);
+  const [history, setHistory] = useState<RequestRow[]>([]);
   const [children, setChildren] = useState<Child[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const refresh = useCallback(async () => {
-    if (!user) { setLinks([]); setChildren([]); setLoading(false); return; }
+    if (!user) { setLinks([]); setHistory([]); setChildren([]); setLoading(false); return; }
     if (!supabase) { setError('Supabase n’est pas configuré. Les données famille restent hors ligne.'); setLoading(false); return; }
     setLoading(true); setError(null);
     try {
-      const { data, error: linkError } = await supabase.from('parent_student_links').select('id,parent_user_id,student_user_id,request_id,status,created_at,revoked_at').eq('parent_user_id', user.id).eq('status', 'active');
-      if (linkError) throw linkError;
-      const active = (data ?? []) as LinkRow[];
+      const [activeResult, historyResult] = await Promise.all([
+        supabase.from('parent_student_links').select('id,parent_user_id,student_user_id,request_id,status,created_at,revoked_at').eq('parent_user_id', user.id).eq('status', 'active'),
+        supabase.from('parent_link_requests').select('id,parent_user_id,student_user_id,status,created_at,decided_at').eq('parent_user_id', user.id).order('created_at', { ascending: false }),
+      ]);
+      if (activeResult.error || historyResult.error) throw activeResult.error ?? historyResult.error;
+      const active = (activeResult.data ?? []) as LinkRow[];
+      setHistory((historyResult.data ?? []) as RequestRow[]);
       setLinks(active);
       // Privacy boundary: student identity/profile is queried only after an active link is confirmed.
       if (!active.length) { setChildren([]); return; }
@@ -57,11 +63,11 @@ function useParentLinks() {
         const student = studentProfiles?.find((row) => row.user_id === id);
         return { userId: id, name: [profile?.first_name, profile?.last_name].filter(Boolean).join(' ').trim() || 'Élève', className: classResult.data?.find((row) => row.id === student?.class_id)?.name ?? null };
       }));
-    } catch { setError(errorText); setLinks([]); setChildren([]); }
+    } catch { setError(errorText); setLinks([]); setHistory([]); setChildren([]); }
     finally { setLoading(false); }
   }, [user]);
   useEffect(() => { const timer = window.setTimeout(() => { void refresh(); }, 0); return () => window.clearTimeout(timer); }, [refresh]);
-  return { links, children, loading, error, refresh };
+  return { links, children, history, loading, error, refresh };
 }
 function useSelectedChild() {
   const data = useParentLinks();
@@ -89,7 +95,16 @@ function RelationshipNote() { return <NoticeBox><strong>Une liaison n’est pas 
 
 export function ParentDashboard() {
   const links = useParentLinks();
-  return <Page title="Espace famille" intro="Un aperçu des informations réellement disponibles pour vos enfants liés." icon={<Users size={22} />}><LoadState loading={links.loading} error={links.error} retry={links.refresh} />{!links.loading && !links.error && <>{!links.children.length ? <NoticeBox>Aucun lien actif. La progression et les résultats restent masqués jusqu’à l’acceptation d’une demande par l’élève.</NoticeBox> : <><section className="phase2-card"><h2>Enfants liés</h2><ul className="phase2-list">{links.children.map((child) => <li key={child.userId}><strong>{child.name}</strong>{child.className && <span>{child.className}</span>}</li>)}</ul></section><NoticeBox>Aucune activité pédagogique ne sera affichée tant qu’il n’existe pas de données eduschole réelles.</NoticeBox></>}</>}<RelationshipNote /></Page>;
+  const pending = links.history.filter((request) => request.status === 'pending');
+  return <Page title="Espace famille" intro="Un aperçu des informations réellement disponibles pour vos enfants liés." icon={<Users size={22} />}><LoadState loading={links.loading} error={links.error} retry={links.refresh} />{!links.loading && !links.error && <>
+    {!links.children.length ? <NoticeBox><strong>Bienvenue sur Eduschole. Pour accéder aux informations scolaires de votre enfant, vous devez d'abord associer son compte avec son autorisation.</strong><p>Aucun profil scolaire n’est consulté avant l’acceptation explicite de l’élève.</p></NoticeBox> : <>
+      <section className="phase2-card"><h2>{links.children.length} enfant{links.children.length === 1 ? '' : 's'} associé{links.children.length === 1 ? '' : 's'}</h2><ul className="phase2-list">{links.children.map((child) => <li key={child.userId}><strong>{child.name}</strong>{child.className && <span>{child.className}</span>}</li>)}</ul><p>Les profils affichés sont uniquement ceux associés par un lien actif.</p></section>
+      <NoticeBox>Aucune activité pédagogique ne sera affichée tant qu’il n’existe pas de données eduschole réelles.</NoticeBox>
+    </>}
+    <Link className="phase2-button" to="/parent/children"><Users size={17}/> Ajouter un enfant</Link>
+    <section className="phase2-card"><h2>Demandes en attente ({pending.length})</h2>{!pending.length ? <p className="phase2-empty">Aucune demande de liaison en attente.</p> : <ul className="phase2-list">{pending.map((request) => <li key={request.id}><strong>Demande envoyée</strong><span>En attente du consentement de l’élève · {dateLabel(request.created_at)}</span></li>)}</ul>}</section>
+    <section className="phase2-card"><h2>Historique des liaisons</h2>{!links.history.length ? <p className="phase2-empty">Aucun événement de liaison pour le moment.</p> : <ul className="phase2-list">{links.history.map((request) => <li key={request.id}><strong>{request.status === 'pending' ? 'En attente' : request.status === 'accepted' ? 'Acceptée' : request.status === 'rejected' ? 'Refusée' : 'Révoquée'}</strong><span>{dateLabel(request.created_at)}{request.decided_at ? ` · décision le ${dateLabel(request.decided_at)}` : ''}</span></li>)}</ul>}</section>
+  </>}<RelationshipNote /></Page>;
 }
 export function ParentChildrenPage() {
   const links = useParentLinks();
@@ -172,7 +187,30 @@ export function ParentNotificationsPage() {
  const markRead=async(id:string)=>{if(!supabase)return;setBusy(true);const {error:e}=await supabase.rpc('phase2_mark_notification_read',{p_notification_id:id});setBusy(false);if(e)setMessage('La notification n’a pas pu être marquée comme lue.');else{setRows((current)=>current.map((row)=>row.id===id?{...row,read_at:new Date().toISOString()}:row));setMessage('Notification marquée comme lue.');}};
  return <Page title="Notifications et rapports" intro="Seules les notifications de ce compte sont affichées. Les rapports peuvent être hebdomadaires ou mensuels, à la demande." icon={<Bell size={22}/>}><LoadState loading={loading} error={error} retry={refresh}/>{!loading&&!error&&<><form className="phase2-card phase2-form" onSubmit={(event)=>void savePrefs(event)}><h2>Préférences de rapport</h2><p>La période du rapport se choisit dans « Progrès et objectifs ». Aucun envoi automatique par email ou notification planifiée n’est activé actuellement.</p><label className="phase2-field">Fréquence souhaitée<select value={frequency} onChange={(event)=>setFrequency(event.target.value as 'none'|'weekly'|'monthly')}><option value="none">Aucun rapport</option><option value="weekly">Hebdomadaire</option><option value="monthly">Mensuelle</option></select></label><label className="phase2-check"><input type="checkbox" checked={enabled} onChange={(event)=>setEnabled(event.target.checked)}/> Notifications in-app des événements eduschole activées</label><p className="phase2-help">Les messages envoyés manuellement par l’administration peuvent rester visibles même si cette option est désactivée.</p><button className="phase2-button" type="submit" disabled={busy}>{busy?'Enregistrement…':'Enregistrer'}</button></form><section className="phase2-card"><h2>Vos notifications</h2>{!rows.length?<p className="phase2-empty">Aucune notification disponible.</p>:<ul className="phase2-list">{rows.map((row)=><li key={row.id}><strong>{row.title}</strong><span>{row.body} · {dateLabel(row.created_at)}{row.read_at?' · Lue':' · Non lue'}</span>{!row.read_at&&<button className="phase2-button phase2-button-secondary" type="button" disabled={busy} onClick={()=>void markRead(row.id)}><Check size={16}/> Marquer comme lue</button>}</li>)}</ul>}</section></>}{message&&<p role="status">{message}</p>}</Page>;
 }
-export function ParentProfilePage() { const { user,profile,loading,accountLoading,accountError,refreshAccount }=useAuth(); const links=useParentLinks(); return <Page title="Mon profil parent" intro="Informations liées à votre compte et réglages de liaison." icon={<UserRound size={22}/>}><LoadState loading={loading||accountLoading} error={accountError} retry={()=>void refreshAccount()}/>{!loading&&!accountLoading&&!accountError&&<section className="phase2-card"><h2>Compte</h2><p><strong>{[profile?.first_name,profile?.last_name].filter(Boolean).join(' ')||'Nom non renseigné'}</strong></p><p>{user?.email||'Adresse non disponible'}</p><p className="phase2-muted">Les informations du profil proviennent de Supabase.</p></section>}<RelationshipNote/><ChildStatus refresh={links.refresh}/></Page>; }
+export function ParentProfilePage() {
+  const { user, profile, loading, accountLoading, accountError, refreshAccount } = useAuth();
+  const links = useParentLinks();
+  const [phone, setPhone] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  useEffect(() => {
+    if (!user || !supabase) return;
+    let active = true;
+    void supabase.from('parent_profiles').select('phone').eq('user_id', user.id).maybeSingle().then(({ data }) => {
+      if (active && data) setPhone(data.phone);
+    });
+    return () => { active = false; };
+  }, [user]);
+  const savePhone = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!supabase) return;
+    setBusy(true); setMessage('');
+    const { error } = await supabase.rpc('phase5_update_parent_phone', { p_phone: phone.trim() });
+    setBusy(false);
+    setMessage(error ? 'Le numéro n’a pas pu être enregistré.' : 'Numéro enregistré.');
+  };
+  return <Page title="Mon profil parent" intro="Informations liées à votre compte et réglages de liaison." icon={<UserRound size={22}/> }><LoadState loading={loading||accountLoading} error={accountError} retry={()=>void refreshAccount()}/>{!loading&&!accountLoading&&!accountError&&<section className="phase2-card"><h2>Compte</h2><p><strong>{[profile?.first_name,profile?.last_name].filter(Boolean).join(' ')||'Nom non renseigné'}</strong></p><p>{user?.email||'Adresse non disponible'}</p><form className="phase2-form" onSubmit={(event)=>void savePhone(event)}><label className="phase2-field">Téléphone<input type="tel" autoComplete="tel" value={phone} maxLength={40} onChange={(event)=>setPhone(event.target.value)} required /></label><button className="phase2-button" type="submit" disabled={busy||!supabase}>{busy?'Enregistrement…':'Enregistrer le téléphone'}</button>{message&&<p role="status">{message}</p>}</form><p className="phase2-muted">L’e-mail appartient au compte; le téléphone est conservé dans le profil parent.</p></section>}<RelationshipNote/><ChildStatus refresh={links.refresh}/></Page>;
+}
 export function StudentGuardianLinksPage() {
  const {user}=useAuth(); const [requests,setRequests]=useState<RequestRow[]>([]); const [links,setLinks]=useState<LinkRow[]>([]); const [loading,setLoading]=useState(true); const [error,setError]=useState<string|null>(null); const [busy,setBusy]=useState<string|null>(null); const [code,setCode]=useState(''); const [message,setMessage]=useState('');
  const refresh=useCallback(async()=>{if(!user){setRequests([]);setLinks([]);setLoading(false);return;}if(!supabase){setError('Supabase n’est pas configuré. Les demandes de liaison sont hors ligne.');setLoading(false);return;}setLoading(true);setError(null);try{const [r,l]=await Promise.all([supabase.from('parent_link_requests').select('id,parent_user_id,student_user_id,status,created_at,decided_at').eq('student_user_id',user.id).eq('status','pending').order('created_at',{ascending:false}),supabase.from('parent_student_links').select('id,parent_user_id,student_user_id,request_id,status,created_at,revoked_at').eq('student_user_id',user.id).eq('status','active')]);if(r.error||l.error)throw r.error??l.error;setRequests((r.data??[]) as RequestRow[]);setLinks((l.data??[]) as LinkRow[]);}catch{setError(errorText);setRequests([]);setLinks([]);}finally{setLoading(false);}},[user]); useEffect(()=>{const timer=window.setTimeout(()=>{void refresh();},0);return()=>window.clearTimeout(timer);},[refresh]);
