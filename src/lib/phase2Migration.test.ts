@@ -2,10 +2,27 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 const migration = readFileSync('supabase/migrations/20261114120000_phase2_user_spaces.sql', 'utf8');
+const avatarMigration = readFileSync('supabase/migrations/20261205090800_profile_avatar_storage.sql', 'utf8');
+const avatarRollback = readFileSync('supabase/rollback/20261205090800_profile_avatar_storage.sql', 'utf8');
 const teacherPortal = readFileSync('src/features/teachers/TeacherPortal.tsx', 'utf8');
 const parentPortal = readFileSync('src/features/parents/ParentPortal.tsx', 'utf8');
 
 describe('contrats statiques de la migration Phase 2 (pas un test live RLS)', () => {
+  it('isole les avatars dans un bucket privé à types/taille limités et uniquement accessible au propriétaire', () => {
+    expect(avatarMigration).toMatch(/values\s*\('eduflow-profile-avatars',[^;]*?false,\s*5242880/i);
+    expect(avatarMigration).toMatch(/array\s*\['image\/jpeg',\s*'image\/png',\s*'image\/webp'\]/i);
+    expect(avatarMigration).not.toMatch(/'eduflow-(teacher-contributions|learning-resources)'/i);
+    for (const action of ['select', 'insert', 'update', 'delete']) {
+      const policy = avatarMigration.match(new RegExp(`create policy eduflow_profile_avatar_${action}_own[\\s\\S]*?(?=\\ncreate policy|$)`, 'i'))?.[0];
+      expect(policy, action).toBeDefined();
+      expect(policy).toMatch(/bucket_id\s*=\s*'eduflow-profile-avatars'/i);
+      expect(policy).toMatch(/storage\.foldername\(name\)\)\[1\]\s*=\s*\(select auth\.uid\(\)\)::text/i);
+      expect(policy).toMatch(/owner_id\s*=\s*\(select auth\.uid\(\)\)::text/i);
+    }
+    expect(avatarRollback.indexOf('if exists')).toBeLessThan(avatarRollback.indexOf('delete from storage.buckets'));
+    expect(avatarRollback).toMatch(/raise exception '[^']*not_empty/i);
+  });
+
   it('active RLS pour chaque table créée et ne désactive ni ne supprime de données', () => {
     const tables = [...migration.matchAll(/create\s+table\s+public\.([a-z_]+)/gi)].map((match) => match[1]);
     expect(tables.length).toBeGreaterThan(0);

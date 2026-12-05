@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Bell, CheckCircle2, CircleHelp, ExternalLink, Globe2, Info, LockKeyhole, Moon, Palette, Settings, ShieldCheck, Sun, UserRound } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../app/AuthContext';
@@ -7,6 +7,9 @@ import { supabase } from '../../lib/supabase';
 import type { AppRole } from '../../types/database';
 
 type ReportFrequency = 'none' | 'weekly' | 'monthly';
+const AVATAR_BUCKET = 'eduflow-profile-avatars';
+const AVATAR_MAX_BYTES = 5 * 1024 * 1024;
+const AVATAR_EXTENSIONS: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
 const roleNames: Record<AppRole, string> = { student: 'Élève', parent: 'Parent', teacher: 'Enseignant', admin: 'Administrateur' };
 const roleHomes: Record<AppRole, string> = { student: '/dashboard', parent: '/parent/dashboard', teacher: '/teacher/dashboard', admin: '/admin' };
 
@@ -26,7 +29,10 @@ export function AccountSettingsPage({ role }: { role: AppRole }) {
   const { theme, setTheme, sidebarCollapsed, setSidebarCollapsed } = useUserPreferences();
   const [firstName, setFirstName] = useState(profile?.first_name ?? '');
   const [lastName, setLastName] = useState(profile?.last_name ?? '');
-  const [avatarUrl, setAvatarUrl] = useState(profile?.avatar_url ?? '');
+  const [avatarFile, setAvatarFile] = useState<File | null>(null);
+  const avatarInputRef = useRef<HTMLInputElement>(null);
+  const [avatarPreview, setAvatarPreview] = useState('');
+  const [avatarFileMessage, setAvatarFileMessage] = useState('');
   const [profileBusy, setProfileBusy] = useState(false);
   const [profileMessage, setProfileMessage] = useState('');
   const [emailDraft, setEmailDraft] = useState(user?.email ?? '');
@@ -63,18 +69,84 @@ export function AccountSettingsPage({ role }: { role: AppRole }) {
     return () => { active = false; };
   }, [user]);
 
+  useEffect(() => {
+    let active = true;
+    const loadAvatar = async () => {
+      const value = profile?.avatar_url ?? '';
+      if (!value) { setAvatarPreview(''); return; }
+      if (avatarUrlIsSafe(value)) { setAvatarPreview(value); return; }
+      if (!user || !value.startsWith(`${user.id}/`)) { setAvatarPreview(''); return; }
+      const client = supabase;
+      if (!client) { setAvatarPreview(''); return; }
+      const { data, error } = await client.storage.from(AVATAR_BUCKET).createSignedUrl(value, 60 * 60);
+      if (active) setAvatarPreview(error ? '' : data.signedUrl);
+    };
+    void loadAvatar();
+    return () => { active = false; };
+  }, [profile?.avatar_url, user]);
+
+  function chooseAvatar(file: File | undefined, input: HTMLInputElement) {
+    setAvatarFileMessage('');
+    if (!file) return;
+    if (!Object.hasOwn(AVATAR_EXTENSIONS, file.type)) {
+      setAvatarFileMessage('Choisis une image JPEG, PNG ou WebP.');
+      input.value = '';
+      return;
+    }
+    if (file.size > AVATAR_MAX_BYTES) {
+      setAvatarFileMessage('La photo ne doit pas dépasser 5 Mo.');
+      input.value = '';
+      return;
+    }
+    setAvatarFile(file);
+    const reader = new FileReader();
+    reader.onload = () => { if (typeof reader.result === 'string') setAvatarPreview(reader.result); };
+    reader.onerror = () => setAvatarFileMessage('L’aperçu de la photo n’a pas pu être chargé.');
+    reader.readAsDataURL(file);
+  }
+
   async function saveProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const client = supabase;
     if (!client || !user) { setProfileMessage('La connexion à Eduschole est indisponible.'); return; }
-    const cleanAvatar = avatarUrl.trim();
-    if (!avatarUrlIsSafe(cleanAvatar)) { setProfileMessage('La photo doit utiliser une adresse HTTPS valide.'); return; }
     setProfileBusy(true); setProfileMessage('');
-    const { data, error } = await client.from('profiles').update({ first_name: firstName.trim(), last_name: lastName.trim(), avatar_url: cleanAvatar || null }).eq('user_id', user.id).select('user_id').maybeSingle();
-    setProfileBusy(false);
-    if (error || !data) { setProfileMessage('Le profil n’a pas pu être enregistré. Vérifie que ton profil est disponible, puis réessaie.'); return; }
-    await refreshAccount();
-    setProfileMessage('Profil enregistré.');
+    let uploadedPath: string | null = null;
+    let profileUpdated = false;
+    try {
+      if (avatarFile) {
+        const extension = AVATAR_EXTENSIONS[avatarFile.type];
+        const objectId = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+        uploadedPath = `${user.id}/${objectId}.${extension}`;
+        const { error: uploadError } = await client.storage.from(AVATAR_BUCKET).upload(uploadedPath, avatarFile, {
+          cacheControl: '3600', contentType: avatarFile.type, upsert: false,
+        });
+        if (uploadError) {
+          setProfileMessage('La photo n’a pas pu être téléversée. Vérifie que le stockage des photos est configuré, puis réessaie.');
+          return;
+        }
+      }
+      const avatarPath = uploadedPath ?? profile?.avatar_url ?? null;
+      const { data, error } = await client.from('profiles').update({ first_name: firstName.trim(), last_name: lastName.trim(), avatar_url: avatarPath }).eq('user_id', user.id).select('user_id').maybeSingle();
+      if (error || !data) {
+        if (uploadedPath) { try { await client.storage.from(AVATAR_BUCKET).remove([uploadedPath]); } catch { /* nettoyage best-effort */ } }
+        setProfileMessage('Le profil n’a pas pu être enregistré. Vérifie que ton profil est disponible, puis réessaie.');
+        return;
+      }
+      profileUpdated = true;
+      const oldAvatar = profile?.avatar_url;
+      if (uploadedPath && oldAvatar && oldAvatar !== uploadedPath && oldAvatar.startsWith(`${user.id}/`)) {
+        try { await client.storage.from(AVATAR_BUCKET).remove([oldAvatar]); } catch { /* nettoyage best-effort */ }
+      }
+      setAvatarFile(null);
+      if (avatarInputRef.current) avatarInputRef.current.value = '';
+      try { await refreshAccount(); } catch { /* la sauvegarde est déjà confirmée en base */ }
+      setProfileMessage('Profil enregistré.');
+    } catch {
+      if (uploadedPath && !profileUpdated) { try { await client.storage.from(AVATAR_BUCKET).remove([uploadedPath]); } catch { /* nettoyage best-effort */ } }
+      setProfileMessage(profileUpdated ? 'Profil enregistré.' : 'Le profil ou la photo n’a pas pu être enregistré. Réessaie.');
+    } finally {
+      setProfileBusy(false);
+    }
   }
 
   async function updateEmail(event: FormEvent<HTMLFormElement>) {
@@ -123,17 +195,18 @@ export function AccountSettingsPage({ role }: { role: AppRole }) {
 
   const displayName = [profile?.first_name, profile?.last_name].filter(Boolean).join(' ') || user?.email || 'Compte Eduschole';
   const initials = `${profile?.first_name?.[0] ?? ''}${profile?.last_name?.[0] ?? ''}`.trim() || user?.email?.[0]?.toUpperCase() || 'E';
-  const resolvedAvatar = avatarUrlIsSafe(profile?.avatar_url ?? '') ? profile?.avatar_url : null;
+  const resolvedAvatar = avatarPreview || null;
 
   return <main className="settings-page">
     <header className="settings-page-heading"><span className="settings-page-icon"><Settings size={23} /></span><div><p className="phase2-eyebrow">COMPTE EDUSCHOLE</p><h1>Paramètres</h1><p>Gère ton profil, ta sécurité et tes préférences pour l’espace {roleNames[role].toLowerCase()}.</p></div></header>
 
     <SettingsSection id="settings-profile" title="Mon profil" description="Informations personnelles associées à ton compte." icon={<UserRound size={19} />}>
       <form className="settings-card" onSubmit={(event) => void saveProfile(event)}>
-        <div className="settings-profile-preview">{resolvedAvatar ? <img src={resolvedAvatar} alt={`Photo de profil de ${displayName}`} /> : <span aria-label="Aucune photo de profil">{initials}</span>}<div><strong>Photo de profil</strong><small>Colle l’adresse HTTPS d’une image. Aucun fichier n’est transféré ni stocké ici.</small></div></div>
-        <label className="phase2-field">Adresse HTTPS de la photo<input type="url" inputMode="url" autoComplete="url" value={avatarUrl} maxLength={1000} placeholder="https://…" onChange={(event) => setAvatarUrl(event.target.value)} /></label>
+        <div className="settings-profile-preview">{resolvedAvatar ? <img src={resolvedAvatar} alt={`Photo de profil de ${displayName}`} /> : <span aria-label="Aucune photo de profil">{initials}</span>}<div><strong>Photo de profil</strong><small>Sélectionne une image JPEG, PNG ou WebP (5 Mo maximum). Elle est stockée dans un espace privé lié à ton compte.</small></div></div>
+        <label className="phase2-field">Choisir une photo de profil<input ref={avatarInputRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => chooseAvatar(event.currentTarget.files?.[0], event.currentTarget)} /></label>
+        {avatarFileMessage && <FormMessage kind="error">{avatarFileMessage}</FormMessage>}
         <div className="settings-form-grid"><label className="phase2-field">Prénom<input autoComplete="given-name" value={firstName} maxLength={80} onChange={(event) => setFirstName(event.target.value)} /></label><label className="phase2-field">Nom<input autoComplete="family-name" value={lastName} maxLength={80} onChange={(event) => setLastName(event.target.value)} /></label></div>
-        {profileMessage && <FormMessage kind={profileMessage.includes('enregistré') ? 'success' : 'error'}>{profileMessage}</FormMessage>}
+        {profileMessage && <FormMessage kind={profileMessage === 'Profil enregistré.' ? 'success' : 'error'}>{profileMessage}</FormMessage>}
         <button className="phase2-button" type="submit" disabled={profileBusy || !supabase}>{profileBusy ? 'Enregistrement…' : 'Enregistrer le profil'}</button>
       </form>
       <form className="settings-card" onSubmit={(event) => void updateEmail(event)}><h3>Adresse e-mail</h3><p className="settings-current-value">Adresse actuelle : <strong>{user?.email ?? 'Indisponible'}</strong></p><label className="phase2-field">Nouvelle adresse<input type="email" autoComplete="email" required value={emailDraft} onChange={(event) => setEmailDraft(event.target.value)} /></label>{emailMessage && <FormMessage kind={emailMessage.startsWith('Demande envoyée') || emailMessage.startsWith('Cette adresse') ? 'success' : 'error'}>{emailMessage}</FormMessage>}<button className="phase2-button phase2-button-secondary" type="submit" disabled={emailBusy || !supabase}>{emailBusy ? 'Envoi…' : 'Demander le changement d’adresse'}</button><p className="phase2-help">Le changement ne sera actif qu’après confirmation par e-mail.</p></form>

@@ -10,15 +10,20 @@ import type { AppRole } from '../../types/database';
 const mocks = vi.hoisted(() => ({
   useAuth: vi.fn(),
   from: vi.fn(),
+  profileUpdate: vi.fn(),
   rpc: vi.fn(),
   updateUser: vi.fn(),
   signOut: vi.fn(),
   refreshAccount: vi.fn(),
+  storageFrom: vi.fn(),
+  storageUpload: vi.fn(),
+  storageRemove: vi.fn(),
+  storageCreateSignedUrl: vi.fn(),
 }));
 
 vi.mock('../../app/AuthContext', () => ({ useAuth: mocks.useAuth }));
 vi.mock('../../lib/supabase', () => ({
-  supabase: { from: mocks.from, rpc: mocks.rpc, auth: { updateUser: mocks.updateUser, signOut: mocks.signOut } },
+  supabase: { from: mocks.from, rpc: mocks.rpc, storage: { from: mocks.storageFrom }, auth: { updateUser: mocks.updateUser, signOut: mocks.signOut } },
 }));
 
 function createQuery() {
@@ -31,7 +36,7 @@ function createQuery() {
   };
   query.select.mockImplementation(() => query);
   query.eq.mockImplementation(() => query);
-  query.update.mockImplementation(() => { isUpdate = true; return query; });
+  query.update.mockImplementation((values) => { mocks.profileUpdate(values); isUpdate = true; return query; });
   query.maybeSingle.mockImplementation(async () => ({ data: isUpdate ? { user_id: 'user-1' } : null, error: null }));
   return query;
 }
@@ -57,6 +62,10 @@ beforeEach(() => {
   mocks.updateUser.mockResolvedValue({ error: null });
   mocks.signOut.mockResolvedValue({ error: null });
   mocks.refreshAccount.mockResolvedValue(undefined);
+  mocks.storageFrom.mockReturnValue({ upload: mocks.storageUpload, remove: mocks.storageRemove, createSignedUrl: mocks.storageCreateSignedUrl });
+  mocks.storageUpload.mockResolvedValue({ error: null });
+  mocks.storageRemove.mockResolvedValue({ error: null });
+  mocks.storageCreateSignedUrl.mockResolvedValue({ data: { signedUrl: 'https://signed.example.test/avatar.png' }, error: null });
 });
 
 afterEach(() => {
@@ -102,11 +111,60 @@ describe('Paramètres Eduschole', () => {
   it('met à jour uniquement le profil du compte connecté', async () => {
     renderSettings('teacher');
     fireEvent.change(screen.getByLabelText('Prénom'), { target: { value: 'Aminata' } });
-    fireEvent.change(screen.getByLabelText('Adresse HTTPS de la photo'), { target: { value: 'https://images.example.test/awa.png' } });
+    expect(screen.queryByLabelText(/Adresse HTTPS de la photo/)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer le profil' }));
     await waitFor(() => expect(mocks.from).toHaveBeenCalledWith('profiles'));
     await waitFor(() => expect(mocks.refreshAccount).toHaveBeenCalled());
     expect(await screen.findByText('Profil enregistré.')).toBeTruthy();
+  });
+
+  it('téléverse une photo autorisée dans le bucket privé puis enregistre le profil', async () => {
+    renderSettings('student');
+    const file = new File(['photo-test'], 'portrait.png', { type: 'image/png' });
+    fireEvent.change(screen.getByLabelText('Choisir une photo de profil'), { target: { files: [file] } });
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer le profil' }));
+
+    await waitFor(() => expect(mocks.storageUpload).toHaveBeenCalledOnce());
+    const [path, uploadedFile, options] = mocks.storageUpload.mock.calls[0];
+    expect(path).toMatch(/^user-1\/.+\.png$/);
+    expect(uploadedFile).toBe(file);
+    expect(options).toMatchObject({ contentType: 'image/png', upsert: false });
+    expect(mocks.storageFrom).toHaveBeenCalledWith('eduflow-profile-avatars');
+    expect(mocks.profileUpdate).toHaveBeenCalledWith(expect.objectContaining({ avatar_url: path }));
+    expect(await screen.findByText('Profil enregistré.')).toBeTruthy();
+  });
+
+  it('refuse une photo dont le format ne fait pas partie des types autorisés', async () => {
+    renderSettings('student');
+    const file = new File(['<svg/>'], 'avatar.svg', { type: 'image/svg+xml' });
+    fireEvent.change(screen.getByLabelText('Choisir une photo de profil'), { target: { files: [file] } });
+    expect(await screen.findByText('Choisis une image JPEG, PNG ou WebP.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer le profil' }));
+    await waitFor(() => expect(mocks.from).toHaveBeenCalledWith('profiles'));
+    expect(mocks.storageUpload).not.toHaveBeenCalled();
+  });
+
+  it('refuse une photo qui dépasse 5 Mo', async () => {
+    renderSettings('student');
+    const file = new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'trop-lourde.png', { type: 'image/png' });
+    fireEvent.change(screen.getByLabelText('Choisir une photo de profil'), { target: { files: [file] } });
+    expect(await screen.findByText('La photo ne doit pas dépasser 5 Mo.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer le profil' }));
+    await waitFor(() => expect(mocks.from).toHaveBeenCalledWith('profiles'));
+    expect(mocks.storageUpload).not.toHaveBeenCalled();
+  });
+
+  it('génère une URL signée pour afficher un avatar stocké en privé', async () => {
+    mockRole('student');
+    mocks.useAuth.mockReturnValue({
+      user: { id: 'user-1', email: 'awa@example.test', email_confirmed_at: null, last_sign_in_at: null },
+      profile: { first_name: 'Awa', last_name: 'Traore', avatar_url: 'user-1/portrait.webp' },
+      roles: ['student'], refreshAccount: mocks.refreshAccount,
+    });
+    renderSettings('student');
+    await waitFor(() => expect(mocks.storageCreateSignedUrl).toHaveBeenCalledWith('user-1/portrait.webp', 60 * 60));
+    const image = await screen.findByAltText('Photo de profil de Awa Traore');
+    expect(image.getAttribute('src')).toBe('https://signed.example.test/avatar.png');
   });
 
   it('utilise Supabase Auth pour le mot de passe et la fermeture des autres sessions', async () => {
