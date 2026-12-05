@@ -715,7 +715,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .phase2-card, .phase2-section, .phase2-form, .phase2-admin-panel { margin-block: 15px; padding: 21px; border: 1px solid #e5eaf2; border-radius: 16px; background: #fff; box-shadow: 0 8px 24px rgba(23,37,84,.035); }
 .phase2-card h2, .phase2-section h2, .phase2-form h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; color: var(--navy); font-size: 16px; letter-spacing: -.025em; }
 .phase2-card p, .phase2-section p { color: #63708a; font-size: 11px; line-height: 1.7; }
-.phase2-muted, .phase2-help { color: #8390a5 !important; font-size: 10px !important; line-height: 1.6; }
+.phase2-muted, .phase2-help { color: #64718b; font-size: 13px; line-height: 1.6; }
 .phase2-list { display: flex; flex-direction: column; gap: 0; margin: 0; padding: 0; list-style: none; }
 .phase2-list > li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 18px; min-width: 0; padding: 13px 2px; border-bottom: 1px solid #eef1f6; }
 .phase2-list > li:last-child { border-bottom: 0; }
@@ -1203,3 +1203,40 @@ a.learning-card:hover { transform: translateY(-2px); border-color: #bfd0f3; box-
 :root[data-theme="dark"] .dashboard-empty-card h3,
 :root[data-theme="dark"] .learning-card h2,
 :root[data-theme="dark"] .learning-card h3 { color: #e4ecf8; }
+
+/* Lisibilité renforcée des espaces authentifiés — admin, élève, parent et enseignant. */
+.role-app-shell,
+.student-app-shell { color: #172554; background: #f4f7fc; }
+.role-page-content,
+.student-content { color: #263653; }
+.role-page-content :is(.phase2-eyebrow, .phase2-muted, .phase2-help, .phase2-empty, .phase2-notice, .phase2-state, .phase2-stat-card > span, .phase2-pagination, .phase2-form small, .phase2-card small, .phase2-section small),
+.student-content :is(.dashboard-date, .dashboard-honesty-note),
+.student-app-shell :is(.sidebar-context, .sidebar-support-card) { font-size: 13px; line-height: 1.55; }
+.role-page-content :is(.phase2-page-head p, .phase2-card p, .phase2-section p, .phase2-list > li > span, .phase2-row, .phase2-empty, .phase2-notice, .phase2-field, .phase2-form label, .phase2-form p) { font-size: 14px; line-height: 1.6; }
+.role-page-content :is(.phase2-table td, .phase2-private-files, .phase2-modal p, .phase2-modal li) { font-size: 14px; line-height: 1.55; }
+.role-page-content .phase2-table th { font-size: 12px; line-height: 1.45; letter-spacing: .035em; }
+.role-page-content :is(.phase2-field input, .phase2-field select, .phase2-field textarea, .phase2-form input, .phase2-form select, .phase2-form textarea, .phase2-search input, .phase2-table input) { min-height: 44px; font-size: 15px; }
+.role-page-content :is(.phase2-button, .phase2-icon-button, .phase2-pagination button) { min-height: 42px; font-size: 14px; font-weight: 650; }
+.role-page-content .phase2-admin .phase2-page-head { border-left: 4px solid #2563eb; padding-left: 18px; }
+.role-page-content .phase2-admin :is(.phase2-card, .phase2-section, .phase2-form) { border-color: #d9e1ee; box-shadow: 0 8px 24px rgba(23,37,84,.055); }
+.role-page-content .phase2-admin .phase2-table { border-color: #d7dfeb; }
+.role-page-content .phase2-admin .phase2-table th { color: #344563; background: #eef3fa; }
+.role-page-content .phase2-admin .phase2-table td { color: #263653; }
+.role-page-content :is(button, a, input, select, textarea):focus-visible,
+.student-app-shell :is(button, a, input, select, textarea):focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
+.role-page-content .phase2-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+:root[data-theme="dark"] .role-app-shell,
+:root[data-theme="dark"] .student-app-shell { color: #e4ecf8; background: #0d1624; }
+:root[data-theme="dark"] .role-page-content,
+:root[data-theme="dark"] .student-content { color: #dce6f4; }
+:root[data-theme="dark"] .role-page-content .phase2-admin :is(.phase2-card, .phase2-section, .phase2-form) { border-color: #34445b; box-shadow: 0 8px 24px rgba(0,0,0,.18); }
+:root[data-theme="dark"] .role-page-content .phase2-admin .phase2-table th { color: #d5e0ef; background: #1b2a40; }
+:root[data-theme="dark"] .role-page-content .phase2-admin .phase2-table td { color: #dce6f4; }
+:root[data-theme="dark"] .role-page-content .phase2-admin .phase2-table { border-color: #34445b; }
+
+@media (max-width: 700px) {
+  .role-page-content :is(.phase2-table th, .phase2-table td) { padding: 11px 12px; }
+  .role-page-content .phase2-admin .phase2-page-head { padding-left: 13px; }
+  .role-page-content :is(.phase2-button, .phase2-pagination button) { min-height: 44px; }
+}
