@@ -1,6 +1,6 @@
 # eduschole — Rapport Phase 3 : Système pédagogique
 
-**État :** implémentation du code Phase 3 terminée et contrôles locaux réussis. La validation de l’intégration Supabase en conditions réelles reste bloquée jusqu’à la configuration du projet et l’application manuelle des migrations. Le périmètre s’arrête strictement avant la Phase 4 (examens complets et EduAI).
+**État historique au 16 novembre 2026 :** implémentation du code Phase 3 terminée et contrôles locaux réussis. La validation de l’intégration Supabase en conditions réelles reste bloquée jusqu’à la configuration du projet et l’application manuelle des migrations. À cette date, le périmètre s’arrêtait avant la Phase 4. La Phase 4 a été explicitement autorisée ensuite, le 4 décembre 2026; voir [`PHASE4_REPORT.md`](PHASE4_REPORT.md) pour son état local actuel.
 
 ## 1. Résumé
 

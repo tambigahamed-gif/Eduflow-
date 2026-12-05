@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 const migration = readFileSync('supabase/migrations/20261116060000_phase3_pedagogical_system.sql', 'utf8');
+const phase2Migration = readFileSync('supabase/migrations/20261114120000_phase2_user_spaces.sql', 'utf8');
+const teacherUpload = readFileSync('src/features/teachers/TeacherLearningSubmissions.tsx', 'utf8');
 
 describe('contrats statiques de la migration Phase 3 (tests locaux, sans Supabase)', () => {
   it('active RLS sur chaque table créée et ne contient aucune suppression/desactivation destructive', () => {
@@ -60,10 +62,33 @@ describe('contrats statiques de la migration Phase 3 (tests locaux, sans Supabas
   it('préserve les buckets existants privés, sans suppression d’objet ni accès public', () => {
     expect(migration).toMatch(/values\s*\('eduflow-learning-resources',[^;]*?false,/i);
     expect(migration).toMatch(/on\s+conflict\s*\(id\)\s+do\s+nothing/i);
+    expect(migration).toMatch(/eduflow-learning-resources[\s\S]*?eduflow_learning_bucket_configuration_mismatch/i);
+    expect(migration).toMatch(/eduflow_teacher_bucket_missing_or_public[\s\S]*?update\s+storage\.buckets\s+set\s+file_size_limit=52428800,allowed_mime_types=teacher_mimes/i);
     expect(migration).toMatch(/phase3_library_admin_read[\s\S]*?bucket_id='eduflow-learning-resources'[\s\S]*?phase3_user_has_role\('admin'/i);
     expect(migration).toMatch(/phase3_library_admin_insert[\s\S]*?bucket_id='eduflow-learning-resources'[\s\S]*?phase3_user_has_role\('admin'/i);
     expect(migration).not.toMatch(/create\s+policy[^;]*(?:for\s+(?:update|delete)|public\s+true)/i);
-    expect(migration).not.toMatch(/update\s+storage\.buckets|set\s+public\s*=\s*true/i);
+    expect(migration).not.toMatch(/set\s+public\s*=\s*true/i);
+  });
+
+  it('aligne les formats téléversés sur le bucket enseignant et applique downloadable côté Storage', () => {
+    for (const mime of [
+      'application/pdf',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'image/jpeg',
+      'image/png',
+      'image/webp',
+      'audio/mpeg',
+      'audio/mp4',
+      'text/plain',
+    ]) {
+      expect(migration).toContain(mime);
+      expect(teacherUpload).toContain(mime);
+    }
+    for (const legacyVideoMime of ['video/mp4', 'video/webm']) {
+      expect(migration).toContain(legacyVideoMime);
+      expect(phase2Migration).toContain(legacyVideoMime);
+    }
+    expect(migration).toMatch(/phase3_learning_resource_contribution_read[\s\S]*?r\.downloadable/i);
   });
 
   it('conserve la revue legacy et ajoute la promotion de resource transactionnelle/auditée', () => {

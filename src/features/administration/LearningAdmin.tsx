@@ -4,7 +4,7 @@ import { useAuth } from '../../app/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { LearningEmpty, LearningError, LearningLoading, LearningPage, LearningStatus } from '../learning/LearningCommon';
 import { parseVideoLink } from '../learning/videoLinks';
-import type { Database, LearningContentStatus, LearningResourceType, SchoolCategory } from '../../types/database';
+import type { Database, Json, LearningContentStatus, LearningResourceType, SchoolCategory } from '../../types/database';
 
 type Country = Database['public']['Tables']['education_countries']['Row'];
 type System = Database['public']['Tables']['education_systems']['Row'];
@@ -19,6 +19,12 @@ type Resource = Database['public']['Tables']['learning_resources']['Row'];
 type Video = Database['public']['Tables']['learning_videos']['Row'];
 type Curriculum = { countries: Country[]; systems: System[]; levels: Level[]; classes: ClassRow[]; series: Series[]; subjects: Subject[]; chapters: Chapter[]; classSubjects: Array<{ class_id: string; subject_id: string }>; classSeries: Array<{ class_id: string; series_id: string }> };
 type Content = { courses: Course[]; lessons: Lesson[]; resources: Resource[]; videos: Video[] };
+type ContentEdit = {
+  id: string; kind: ContentKind; title: string; description: string; system: string; classId: string; subject: string;
+  series: string; chapter: string; course: string; objectives: string; introduction: string; explanation: string;
+  definitions: string; examples: string; formulas: string; illustrations: string; exercises: string; summary: string;
+  keyPoints: string; url: string; thumbnail: string; duration: string; resourceType: LearningResourceType; downloadable: boolean;
+};
 const emptyCurriculum: Curriculum = { countries: [], systems: [], levels: [], classes: [], series: [], subjects: [], chapters: [], classSubjects: [], classSeries: [] };
 const emptyContent: Content = { courses: [], lessons: [], resources: [], videos: [] };
 const categories: SchoolCategory[] = ['primary', 'middle', 'secondary'];
@@ -28,6 +34,7 @@ const allowedMime = new Set(['application/pdf', 'application/vnd.openxmlformats-
 const maxBytes = 50 * 1024 * 1024;
 const messageOf = (e: unknown) => e instanceof Error ? e.message : 'Une erreur inconnue est survenue.';
 const checked = (error: { message: string } | null) => { if (error) throw new Error(error.message); };
+const jsonLines = (value: Json) => Array.isArray(value) ? value.map((entry) => typeof entry === 'string' ? entry : JSON.stringify(entry)).join('\n') : '';
 
 function Gate({ title, children }: { title: string; children: ReactNode }) {
   const { user, roles, loading, accountLoading } = useAuth();
@@ -86,6 +93,31 @@ export function CurriculumAdminPage() {
 
 type ContentKind = 'courses' | 'lessons' | 'resources' | 'videos';
 const kindLabel: Record<ContentKind, string> = { courses: 'Cours', lessons: 'Leçons', resources: 'Ressources', videos: 'Vidéos' };
+const editContent = (kind: ContentKind, item: Course | Lesson | Resource | Video): ContentEdit => {
+  const form: ContentEdit = {
+    id: item.id, kind, title: item.title, description: item.description, system: '', classId: '', subject: '', series: '', chapter: '', course: '',
+    objectives: '', introduction: '', explanation: '', definitions: '', examples: '', formulas: '', illustrations: '', exercises: '',
+    summary: '', keyPoints: '', url: '', thumbnail: '', duration: '', resourceType: 'pdf', downloadable: true,
+  };
+  if (kind === 'courses') {
+    const row = item as Course;
+    return { ...form, system: row.education_system_id, classId: row.class_id, subject: row.subject_id, series: row.series_id ?? '' };
+  }
+  if (kind === 'lessons') {
+    const row = item as Lesson;
+    return { ...form, course: row.course_id, chapter: row.chapter_id ?? '', objectives: row.learning_objectives.join('\n'), introduction: row.introduction,
+      explanation: row.explanation, definitions: jsonLines(row.definitions), examples: jsonLines(row.examples), formulas: jsonLines(row.formulas),
+      illustrations: jsonLines(row.illustrations), exercises: jsonLines(row.exercises), summary: row.summary, keyPoints: row.key_points.join('\n') };
+  }
+  if (kind === 'videos') {
+    const row = item as Video;
+    return { ...form, system: row.education_system_id, classId: row.class_id, subject: row.subject_id, series: row.series_id ?? '',
+      chapter: row.chapter_id ?? '', url: row.external_url, thumbnail: row.thumbnail_url ?? '', duration: row.duration_seconds?.toString() ?? '' };
+  }
+  const row = item as Resource;
+  return { ...form, system: row.education_system_id, classId: row.class_id, subject: row.subject_id, series: row.series_id ?? '',
+    chapter: row.chapter_id ?? '', resourceType: row.resource_type, downloadable: row.downloadable };
+};
 export function LearningContentAdminPage() {
   const { user } = useAuth(); const [data, setData] = useState<Content>(emptyContent); const [curriculum, setCurriculum] = useState<{ systems: System[]; levels: Level[]; classes: ClassRow[]; subjects: Subject[]; chapters: Chapter[]; series: Series[]; courses: Course[] }>({ systems: [], levels: [], classes: [], subjects: [], chapters: [], series: [], courses: [] });
   const [loading, setLoading] = useState(true); const [error, setError] = useState(''); const [notice, setNotice] = useState(''); const [busy, setBusy] = useState(false); const [version, setVersion] = useState(0); const [kind, setKind] = useState<ContentKind>('courses');
@@ -93,7 +125,7 @@ export function LearningContentAdminPage() {
   const [lessonForm, setLessonForm] = useState({ course: '', chapter: '', title: '', description: '', objectives: '', introduction: '', explanation: '', definitions: '', examples: '', formulas: '', illustrations: '', exercises: '', summary: '', keyPoints: '' });
   const [videoForm, setVideoForm] = useState({ system: '', classId: '', subject: '', chapter: '', series: '', title: '', description: '', url: '', thumbnail: '', duration: '' });
   const [resourceForm, setResourceForm] = useState({ system: '', classId: '', subject: '', chapter: '', title: '', description: '', type: 'pdf' as LearningResourceType, downloadable: true }); const [file, setFile] = useState<File | null>(null);
-  const [edit, setEdit] = useState<{ id: string; kind: ContentKind; title: string; description: string } | null>(null);
+  const [edit, setEdit] = useState<ContentEdit | null>(null);
   const reload = useCallback(() => setVersion((v) => v + 1), []);
   const client = supabase;
   useEffect(() => {
@@ -118,7 +150,54 @@ export function LearningContentAdminPage() {
   const createVideo = (e: FormEvent) => { e.preventDefault(); void mutate(async () => { if (!client || !user) throw new Error('Session admin Supabase requise.'); const parsed = parseVideoLink(videoForm.url); if (!parsed) throw new Error('URL HTTPS YouTube ou Vimeo invalide.'); let thumbnail: string | null = null; if (videoForm.thumbnail.trim()) { const url = new URL(videoForm.thumbnail); if (url.protocol !== 'https:') throw new Error('La miniature doit utiliser HTTPS.'); thumbnail = url.toString(); } const { error: result } = await client.from('learning_videos').insert({ education_system_id: videoForm.system, class_id: videoForm.classId, subject_id: videoForm.subject, chapter_id: videoForm.chapter || null, series_id: videoForm.series || null, title: videoForm.title.trim(), description: videoForm.description.trim(), provider: parsed.provider, external_url: videoForm.url.trim(), thumbnail_url: thumbnail, duration_seconds: videoForm.duration ? Number(videoForm.duration) : null, author_user_id: user.id, status: 'draft' }); checked(result); setVideoForm({ ...videoForm, title: '', description: '', url: '' }); }, 'Lien vidéo externe enregistré en brouillon; eduschole ne l’héberge pas.'); };
   const createResource = (e: FormEvent) => { e.preventDefault(); void mutate(async () => { if (!client || !user || !file) throw new Error('Choisissez un fichier et une session Supabase active.'); if (!allowedMime.has(file.type) || file.size > maxBytes) throw new Error('Type de fichier non pris en charge ou taille supérieure à 50 MiB.'); const safeName = file.name.normalize('NFKD').replace(/[^\w.-]+/g, '_').replace(/^\.+/, '').slice(-150) || 'resource'; const path = `admin/${user.id}/${crypto.randomUUID()}/${safeName}`; const { error: uploadError } = await client.storage.from('eduflow-learning-resources').upload(path, file, { contentType: file.type, upsert: false }); if (uploadError) throw new Error(`Upload Storage échoué : ${uploadError.message}. Vérifie que la migration a créé le bucket privé.`); const { error: insertError } = await client.from('learning_resources').insert({ education_system_id: resourceForm.system, class_id: resourceForm.classId, subject_id: resourceForm.subject, chapter_id: resourceForm.chapter || null, title: resourceForm.title.trim(), description: resourceForm.description.trim(), resource_type: resourceForm.type, storage_bucket: 'eduflow-learning-resources', storage_path: path, mime_type: file.type, file_size: file.size, downloadable: resourceForm.downloadable, author_user_id: user.id, status: 'draft' }); if (insertError) { await client.storage.from('eduflow-learning-resources').remove([path]); throw insertError; } setFile(null); setResourceForm({ ...resourceForm, title: '', description: '' }); }, 'Ressource privée déposée en brouillon; aucun lien public n’a été créé.'); };
   const promote = (kindName: 'course' | 'lesson' | 'resource' | 'video', id: string, status: LearningContentStatus) => void mutate(async () => { if (!client || !user) throw new Error('Session admin Supabase requise.'); if (status === 'draft') { const table = kindName === 'course' ? 'learning_courses' : kindName === 'lesson' ? 'learning_lessons' : kindName === 'resource' ? 'learning_resources' : 'learning_videos'; const { error: result } = await client.from(table).update({ status: 'approved', approved_by: user.id, updated_at: new Date().toISOString() }).eq('id', id); checked(result); } else { const { error: result } = await client.rpc('phase3_admin_publish', { p_kind: kindName, p_id: id, p_publish: status === 'published' }); checked(result); } }, status === 'approved' ? 'Contenu approuvé mais non publié.' : status === 'published' ? 'Contenu publié.' : 'Contenu archivé.');
-  const updateText = (e: FormEvent) => { e.preventDefault(); if (!edit) return; void mutate(async () => { if (!client) throw new Error('Supabase non configuré.'); const table = edit.kind === 'courses' ? 'learning_courses' : edit.kind === 'lessons' ? 'learning_lessons' : edit.kind === 'resources' ? 'learning_resources' : 'learning_videos'; const { error: result } = await client.from(table).update({ title: edit.title.trim(), description: edit.description.trim(), updated_at: new Date().toISOString() }).eq('id', edit.id); checked(result); setEdit(null); }, 'Contenu modifié.'); };
+  const updateText = (e: FormEvent) => {
+    e.preventDefault();
+    if (!edit) return;
+    void mutate(async () => {
+      if (!client) throw new Error('Supabase non configuré.');
+      const updated_at = new Date().toISOString();
+      if (edit.kind === 'courses') {
+        const { error: result } = await client.from('learning_courses').update({
+          education_system_id: edit.system, class_id: edit.classId, subject_id: edit.subject, series_id: edit.series || null,
+          title: edit.title.trim(), description: edit.description.trim(), updated_at,
+        }).eq('id', edit.id);
+        checked(result);
+      } else if (edit.kind === 'lessons') {
+        const lines = (value: string) => splitLines(value);
+        const { error: result } = await client.from('learning_lessons').update({
+          course_id: edit.course, chapter_id: edit.chapter || null, title: edit.title.trim(), description: edit.description.trim(),
+          learning_objectives: lines(edit.objectives), introduction: edit.introduction.trim(), explanation: edit.explanation.trim(),
+          definitions: lines(edit.definitions) as unknown as Json, examples: lines(edit.examples) as unknown as Json,
+          formulas: lines(edit.formulas) as unknown as Json, illustrations: lines(edit.illustrations) as unknown as Json,
+          exercises: lines(edit.exercises) as unknown as Json, summary: edit.summary.trim(), key_points: lines(edit.keyPoints), updated_at,
+        }).eq('id', edit.id);
+        checked(result);
+      } else if (edit.kind === 'videos') {
+        const parsed = parseVideoLink(edit.url);
+        if (!parsed) throw new Error('URL HTTPS YouTube ou Vimeo invalide.');
+        let thumbnail_url: string | null = null;
+        if (edit.thumbnail.trim()) {
+          const thumbnail = new URL(edit.thumbnail);
+          if (thumbnail.protocol !== 'https:') throw new Error('La miniature doit utiliser HTTPS.');
+          thumbnail_url = thumbnail.toString();
+        }
+        const { error: result } = await client.from('learning_videos').update({
+          education_system_id: edit.system, class_id: edit.classId, subject_id: edit.subject, chapter_id: edit.chapter || null,
+          series_id: edit.series || null, title: edit.title.trim(), description: edit.description.trim(), provider: parsed.provider,
+          external_url: edit.url.trim(), thumbnail_url, duration_seconds: edit.duration ? Number(edit.duration) : null, updated_at,
+        }).eq('id', edit.id);
+        checked(result);
+      } else {
+        const { error: result } = await client.from('learning_resources').update({
+          education_system_id: edit.system, class_id: edit.classId, subject_id: edit.subject, chapter_id: edit.chapter || null,
+          series_id: edit.series || null, title: edit.title.trim(), description: edit.description.trim(),
+          resource_type: edit.resourceType, downloadable: edit.downloadable, updated_at,
+        }).eq('id', edit.id);
+        checked(result);
+      }
+      setEdit(null);
+    }, 'Contenu modifié.');
+  };
   const currentItems = data[kind] as Array<Course | Lesson | Resource | Video>;
   const itemType: Record<ContentKind, 'course' | 'lesson' | 'resource' | 'video'> = { courses: 'course', lessons: 'lesson', resources: 'resource', videos: 'video' };
   return <Gate title="Contenus pédagogiques"><LearningPage title="Contenus pédagogiques" description="Créer, organiser, valider et publier les cours, leçons, ressources et vidéos. Une approbation n’est pas une publication.">
@@ -128,7 +207,45 @@ export function LearningContentAdminPage() {
       {kind === 'lessons' && <form className="learning-admin-form learning-admin-panel" onSubmit={createLesson}><h2>Nouvelle leçon</h2><Select label="Cours" name="lesson-course" value={lessonForm.course} onChange={(v) => setLessonForm({ ...lessonForm, course: v })} rows={curriculum.courses.map((c) => ({ id: c.id, name: c.title }))} placeholder="Choisir un cours"/><Select label="Chapitre (facultatif)" name="lesson-chapter" value={lessonForm.chapter} onChange={(v) => setLessonForm({ ...lessonForm, chapter: v })} rows={curriculum.chapters.map((row) => ({ id: row.id, name: row.title }))} placeholder="Aucun chapitre"/><label>Titre<input required value={lessonForm.title} onChange={(e) => setLessonForm({ ...lessonForm, title: e.target.value })}/></label><label>Description<input value={lessonForm.description} onChange={(e) => setLessonForm({ ...lessonForm, description: e.target.value })}/></label><label>Objectifs pédagogiques (un par ligne)<textarea value={lessonForm.objectives} onChange={(e) => setLessonForm({ ...lessonForm, objectives: e.target.value })}/></label><label>Introduction<textarea value={lessonForm.introduction} onChange={(e) => setLessonForm({ ...lessonForm, introduction: e.target.value })}/></label><label>Explication détaillée<textarea rows={8} value={lessonForm.explanation} onChange={(e) => setLessonForm({ ...lessonForm, explanation: e.target.value })}/></label><label>Définitions (une par ligne)<textarea value={lessonForm.definitions} onChange={(e) => setLessonForm({ ...lessonForm, definitions: e.target.value })}/></label><label>Exemples (un par ligne)<textarea value={lessonForm.examples} onChange={(e) => setLessonForm({ ...lessonForm, examples: e.target.value })}/></label><label>Formules (une par ligne)<textarea value={lessonForm.formulas} onChange={(e) => setLessonForm({ ...lessonForm, formulas: e.target.value })}/></label><label>Illustrations (une par ligne)<textarea value={lessonForm.illustrations} onChange={(e) => setLessonForm({ ...lessonForm, illustrations: e.target.value })}/></label><label>Exercices proposés (texte uniquement, sans correction ni score; un par ligne)<textarea value={lessonForm.exercises} onChange={(e) => setLessonForm({ ...lessonForm, exercises: e.target.value })}/></label><label>Résumé<textarea value={lessonForm.summary} onChange={(e) => setLessonForm({ ...lessonForm, summary: e.target.value })}/></label><label>Points importants (un par ligne)<textarea value={lessonForm.keyPoints} onChange={(e) => setLessonForm({ ...lessonForm, keyPoints: e.target.value })}/></label><button className="phase2-button" disabled={busy}>Créer le brouillon</button></form>}
       {kind === 'videos' && <form className="learning-admin-form learning-admin-panel" onSubmit={createVideo}><h2>Ajouter une vidéo externe</h2><Select label="Système" name="video-system" value={videoForm.system} onChange={(v) => setVideoForm({ ...videoForm, system: v })} rows={curriculum.systems} placeholder="Choisir un système"/><Select label="Classe" name="video-class" value={videoForm.classId} onChange={(v) => setVideoForm({ ...videoForm, classId: v })} rows={classesForSystem(videoForm.system)} placeholder="Choisir une classe"/><Select label="Matière" name="video-subject" value={videoForm.subject} onChange={(v) => setVideoForm({ ...videoForm, subject: v })} rows={curriculum.subjects} placeholder="Choisir une matière"/><Select label="Chapitre facultatif" name="video-chapter" value={videoForm.chapter} onChange={(v) => setVideoForm({ ...videoForm, chapter: v })} rows={curriculum.chapters.map((row) => ({ id: row.id, name: row.title }))} placeholder="Aucun chapitre"/><label>Titre<input required value={videoForm.title} onChange={(e) => setVideoForm({ ...videoForm, title: e.target.value })}/></label><label>Description<textarea value={videoForm.description} onChange={(e) => setVideoForm({ ...videoForm, description: e.target.value })}/></label><label>URL HTTPS YouTube/Vimeo<input type="url" required value={videoForm.url} onChange={(e) => setVideoForm({ ...videoForm, url: e.target.value })}/></label><label>Miniature HTTPS (optionnelle)<input type="url" value={videoForm.thumbnail} onChange={(e) => setVideoForm({ ...videoForm, thumbnail: e.target.value })}/></label><label>Durée en secondes<input type="number" min="1" value={videoForm.duration} onChange={(e) => setVideoForm({ ...videoForm, duration: e.target.value })}/></label><p>La vidéo reste chez son fournisseur; eduschole n’héberge pas de vidéo.</p><button className="phase2-button" disabled={busy}>Enregistrer en brouillon</button></form>}
       {kind === 'resources' && <form className="learning-admin-form learning-admin-panel" onSubmit={createResource}><h2>Déposer une ressource</h2><Select label="Système" name="resource-system" value={resourceForm.system} onChange={(v) => setResourceForm({ ...resourceForm, system: v })} rows={curriculum.systems} placeholder="Choisir un système"/><Select label="Classe" name="resource-class" value={resourceForm.classId} onChange={(v) => setResourceForm({ ...resourceForm, classId: v })} rows={classesForSystem(resourceForm.system)} placeholder="Choisir une classe"/><Select label="Matière" name="resource-subject" value={resourceForm.subject} onChange={(v) => setResourceForm({ ...resourceForm, subject: v })} rows={curriculum.subjects} placeholder="Choisir une matière"/><Select label="Chapitre facultatif" name="resource-chapter" value={resourceForm.chapter} onChange={(v) => setResourceForm({ ...resourceForm, chapter: v })} rows={curriculum.chapters.map((row) => ({ id: row.id, name: row.title }))} placeholder="Aucun chapitre"/><label>Titre<input required value={resourceForm.title} onChange={(e) => setResourceForm({ ...resourceForm, title: e.target.value })}/></label><label>Description<textarea value={resourceForm.description} onChange={(e) => setResourceForm({ ...resourceForm, description: e.target.value })}/></label><label>Type<select value={resourceForm.type} onChange={(e) => setResourceForm({ ...resourceForm, type: e.target.value as LearningResourceType })}>{resourceTypes.map((t) => <option key={t}>{t}</option>)}</select></label><label>Fichier privé (50 MiB max)<input required type="file" accept="application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/jpeg,image/png,image/webp,audio/mpeg,audio/mp4,text/plain" onChange={(e) => setFile(e.target.files?.[0] ?? null)}/></label><label className="learning-admin-check"><input type="checkbox" checked={resourceForm.downloadable} onChange={(e) => setResourceForm({ ...resourceForm, downloadable: e.target.checked })}/> Téléchargement autorisé après publication</label><p>Stockage privé uniquement. L’upload échouera explicitement si la migration/bucket Storage n’est pas configuré.</p><button className="phase2-button" disabled={busy || !file}>Téléverser en brouillon</button></form>}
-      <section className="learning-admin-panel"><h2>{kindLabel[kind]} existants</h2>{!currentItems.length ? <LearningEmpty title={`Aucun ${kindLabel[kind].toLocaleLowerCase('fr')} enregistré`} description="Les contenus existants apparaîtront ici une fois créés dans Supabase."/> : <div className="learning-admin-list">{currentItems.map((item) => { const contentKind = itemType[kind]; return <article className="learning-admin-content-row" key={item.id}><div><strong>{item.title}</strong><p>{item.description || 'Description non renseignée.'}</p><LearningStatus status={item.status}/></div><div className="learning-admin-actions"><button type="button" className="phase2-button phase2-button-secondary" onClick={() => setEdit({ id: item.id, kind, title: item.title, description: item.description })}>Modifier</button>{item.status === 'draft' && <button type="button" className="phase2-button" disabled={busy} onClick={() => promote(contentKind, item.id, 'approved')}>Valider</button>}{(item.status === 'approved' || item.status === 'published') && <button type="button" className="phase2-button" disabled={busy} onClick={() => promote(contentKind, item.id, 'published')}><Send size={14}/> Publier</button>}{(item.status === 'approved' || item.status === 'published') && <button type="button" className="phase2-button phase2-button-secondary" disabled={busy} onClick={() => promote(contentKind, item.id, 'archived')}><Archive size={14}/> Archiver</button>}</div></article>; })}</div>}{edit && <form className="learning-admin-form" onSubmit={updateText}><h3>Modifier le contenu</h3><label>Titre<input required value={edit.title} onChange={(e) => setEdit({ ...edit, title: e.target.value })}/></label><label>Description<textarea value={edit.description} onChange={(e) => setEdit({ ...edit, description: e.target.value })}/></label><button className="phase2-button" disabled={busy}>Enregistrer</button><button className="phase2-button phase2-button-secondary" type="button" onClick={() => setEdit(null)}>Annuler</button></form>}</section>
+      <section className="learning-admin-panel"><h2>{kindLabel[kind]} existants</h2>{!currentItems.length ? <LearningEmpty title={`Aucun ${kindLabel[kind].toLocaleLowerCase('fr')} enregistré`} description="Les contenus existants apparaîtront ici une fois créés dans Supabase."/> : <div className="learning-admin-list">{currentItems.map((item) => { const contentKind = itemType[kind]; return <article className="learning-admin-content-row" key={item.id}><div><strong>{item.title}</strong><p>{item.description || 'Description non renseignée.'}</p><LearningStatus status={item.status}/></div><div className="learning-admin-actions"><button type="button" className="phase2-button phase2-button-secondary" onClick={() => setEdit(editContent(kind, item))}>Modifier</button>{item.status === 'draft' && <button type="button" className="phase2-button" disabled={busy} onClick={() => promote(contentKind, item.id, 'approved')}>Valider</button>}{(item.status === 'approved' || item.status === 'published') && <button type="button" className="phase2-button" disabled={busy} onClick={() => promote(contentKind, item.id, 'published')}><Send size={14}/> Publier</button>}{(item.status === 'approved' || item.status === 'published') && <button type="button" className="phase2-button phase2-button-secondary" disabled={busy} onClick={() => promote(contentKind, item.id, 'archived')}><Archive size={14}/> Archiver</button>}</div></article>; })}</div>}{edit && <form className="learning-admin-form" onSubmit={updateText}>
+        <h3>Modifier {kindLabel[edit.kind].toLocaleLowerCase('fr')}</h3>
+        {edit.kind === 'lessons' ? <>
+          <Select label="Cours" name="edit-lesson-course" value={edit.course} onChange={(v) => setEdit({ ...edit, course: v, chapter: '' })} rows={curriculum.courses.map((row) => ({ id: row.id, name: row.title }))} placeholder="Choisir un cours"/>
+          <Select label="Chapitre facultatif" name="edit-lesson-chapter" value={edit.chapter} onChange={(v) => setEdit({ ...edit, chapter: v })} rows={curriculum.chapters.filter((row) => { const course = curriculum.courses.find((candidate) => candidate.id === edit.course); return !course || (row.class_id === course.class_id && row.subject_id === course.subject_id); }).map((row) => ({ id: row.id, name: row.title }))} placeholder="Aucun chapitre"/>
+        </> : <>
+          <Select label="Système" name="edit-system" value={edit.system} onChange={(v) => setEdit({ ...edit, system: v, classId: '', subject: '', series: '', chapter: '' })} rows={curriculum.systems} placeholder="Choisir un système"/>
+          <Select label="Classe" name="edit-class" value={edit.classId} onChange={(v) => setEdit({ ...edit, classId: v, chapter: '' })} rows={classesForSystem(edit.system)} placeholder="Choisir une classe"/>
+          <Select label="Matière" name="edit-subject" value={edit.subject} onChange={(v) => setEdit({ ...edit, subject: v, chapter: '' })} rows={curriculum.subjects.filter((row) => row.education_system_id === edit.system)} placeholder="Choisir une matière"/>
+          {edit.kind !== 'courses' && <Select label="Chapitre facultatif" name="edit-chapter" value={edit.chapter} onChange={(v) => setEdit({ ...edit, chapter: v })} rows={curriculum.chapters.filter((row) => row.class_id === edit.classId && row.subject_id === edit.subject).map((row) => ({ id: row.id, name: row.title }))} placeholder="Aucun chapitre"/>}
+          {(edit.kind === 'courses' || edit.kind === 'videos' || edit.kind === 'resources') && <Select label="Série facultative" name="edit-series" value={edit.series} onChange={(v) => setEdit({ ...edit, series: v })} rows={curriculum.series.filter((row) => row.education_system_id === edit.system)} placeholder="Toutes les séries"/>}
+        </>}
+        <label>Titre<input required maxLength={200} value={edit.title} onChange={(e) => setEdit({ ...edit, title: e.target.value })}/></label>
+        <label>Description<textarea value={edit.description} onChange={(e) => setEdit({ ...edit, description: e.target.value })}/></label>
+        {edit.kind === 'lessons' && <>
+          <label>Objectifs pédagogiques (un par ligne)<textarea value={edit.objectives} onChange={(e) => setEdit({ ...edit, objectives: e.target.value })}/></label>
+          <label>Introduction<textarea value={edit.introduction} onChange={(e) => setEdit({ ...edit, introduction: e.target.value })}/></label>
+          <label>Explication détaillée<textarea rows={8} value={edit.explanation} onChange={(e) => setEdit({ ...edit, explanation: e.target.value })}/></label>
+          <label>Définitions (une par ligne)<textarea value={edit.definitions} onChange={(e) => setEdit({ ...edit, definitions: e.target.value })}/></label>
+          <label>Exemples (un par ligne)<textarea value={edit.examples} onChange={(e) => setEdit({ ...edit, examples: e.target.value })}/></label>
+          <label>Formules (une par ligne)<textarea value={edit.formulas} onChange={(e) => setEdit({ ...edit, formulas: e.target.value })}/></label>
+          <label>Illustrations (une par ligne)<textarea value={edit.illustrations} onChange={(e) => setEdit({ ...edit, illustrations: e.target.value })}/></label>
+          <label>Exercices éditoriaux (un par ligne)<textarea value={edit.exercises} onChange={(e) => setEdit({ ...edit, exercises: e.target.value })}/></label>
+          <label>Résumé<textarea value={edit.summary} onChange={(e) => setEdit({ ...edit, summary: e.target.value })}/></label>
+          <label>Points importants (un par ligne)<textarea value={edit.keyPoints} onChange={(e) => setEdit({ ...edit, keyPoints: e.target.value })}/></label>
+        </>}
+        {edit.kind === 'videos' && <>
+          <label>URL HTTPS YouTube/Vimeo<input type="url" required value={edit.url} onChange={(e) => setEdit({ ...edit, url: e.target.value })}/></label>
+          <label>Miniature HTTPS (facultative)<input type="url" value={edit.thumbnail} onChange={(e) => setEdit({ ...edit, thumbnail: e.target.value })}/></label>
+          <label>Durée en secondes<input type="number" min="1" value={edit.duration} onChange={(e) => setEdit({ ...edit, duration: e.target.value })}/></label>
+        </>}
+        {edit.kind === 'resources' && <>
+          <label>Type de ressource<select value={edit.resourceType} onChange={(e) => setEdit({ ...edit, resourceType: e.target.value as LearningResourceType })}>{resourceTypes.map((type) => <option key={type} value={type}>{type}</option>)}</select></label>
+          <label className="learning-admin-check"><input type="checkbox" checked={edit.downloadable} onChange={(e) => setEdit({ ...edit, downloadable: e.target.checked })}/> Téléchargement autorisé après publication</label>
+          <p>Le fichier privé associé n’est pas remplacé par cette modification.</p>
+        </>}
+        <button className="phase2-button" disabled={busy}>Enregistrer toutes les modifications</button>
+        <button className="phase2-button phase2-button-secondary" type="button" onClick={() => setEdit(null)}>Annuler</button>
+      </form>}</section>
     </>}
     <button className="phase2-button phase2-button-secondary" type="button" onClick={reload}><RefreshCw size={15}/> Actualiser</button>
   </LearningPage></Gate>;

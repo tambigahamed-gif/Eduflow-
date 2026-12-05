@@ -19,6 +19,9 @@ import { AdminDashboard, AdminUsersPage, AdminStudentsPage, AdminParentsPage, Ad
 import { LearningCatalogPage, SubjectLearningPage, CourseLearningPage, ChapterLearningPage, LessonLearningPage, VideoLibraryPage, VideoWatchPage, ResourceLibraryPage, LearningFavoritesPage, LearningHistoryPage } from '../features/learning/StudentLearning';
 import { CurriculumAdminPage, LearningContentAdminPage } from '../features/administration/LearningAdmin';
 import { TeacherLearningSubmissionsPage } from '../features/teachers/TeacherLearningSubmissions';
+import { StudentAssessmentsPage, StudentAssessmentAttemptPage } from '../features/assessments/StudentAssessments';
+import { AssessmentAdminPage } from '../features/assessments/AssessmentAdmin';
+import { EduAIAssistantPage } from '../features/ai/EduAIAssistant';
 import { ConfigNotice } from '../components/ConfigNotice';
 
 function AccountGate({ required, studentFlow = false }: { required?: AppRole; studentFlow?: boolean }) {
@@ -26,7 +29,7 @@ function AccountGate({ required, studentFlow = false }: { required?: AppRole; st
   const location = useLocation();
   if (!hasSupabaseConfig) return <ConfigNotice fullPage />;
   if (loading || (user && accountLoading)) return <div className="full-state"><span className="spinner" aria-hidden="true" />Chargement de ton espace…</div>;
-  if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  if (!user) return <Navigate to="/login" replace state={{ from: `${location.pathname}${location.search}${location.hash}` }} />;
   if (accountError) return <div className="full-state"><div className="state-card"><h1>Ton espace n’est pas encore prêt</h1><p>{accountError}</p><button className="button button-primary" onClick={() => void refreshAccount()} type="button">Réessayer</button></div></div>;
   if (required && !roles.includes(required)) return <div className="full-state"><div className="state-card"><h1>Accès indisponible</h1><p>Ce compte ne possède pas le rôle requis. Les accès parent et enseignant nécessitent une approbation, et aucun compte ne peut devenir administrateur depuis l’inscription publique.</p><a className="button button-outline" href="/access-request">Voir les demandes d’accès</a></div></div>;
   if (studentFlow && location.pathname !== '/onboarding' && !studentProfile) return <Navigate to="/onboarding" replace />;
@@ -74,6 +77,9 @@ export function App() {
               <Route path="/videos/:videoId" element={<VideoWatchPage />} />
               <Route path="/favorites" element={<LearningFavoritesPage />} />
               <Route path="/history" element={<LearningHistoryPage />} />
+              <Route path="/assessments" element={<StudentAssessmentsPage />} />
+              <Route path="/assessments/:assessmentId/attempts/:attemptId" element={<StudentAssessmentAttemptPage />} />
+              <Route path="/eduai" element={<EduAIAssistantPage />} />
             </Route>
           </Route>
           <Route element={<AccountGate required="parent" />}>
@@ -109,6 +115,7 @@ export function App() {
               <Route path="/admin/audit" element={<AdminAuditPage />} />
               <Route path="/admin/programme" element={<CurriculumAdminPage />} />
               <Route path="/admin/learning-content" element={<LearningContentAdminPage />} />
+              <Route path="/admin/assessments" element={<AssessmentAdminPage />} />
             </Route>
           </Route>
           <Route path="/404" element={<NotFound />} />

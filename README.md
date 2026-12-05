@@ -31,7 +31,7 @@ La base Supabase n’est pas configurée dans l’environnement de développemen
    - `supabase/migrations/20261113200000_phase1_foundation.sql`
    - `supabase/migrations/20261114120000_phase2_user_spaces.sql`
    - `supabase/migrations/20261116060000_phase3_pedagogical_system.sql`
-2. Ne pas exécuter `db reset`, ne pas supprimer de table/donnée et ne pas désactiver RLS. La deuxième migration est additive et exige le schéma/types Phase 1. Elle active RLS sur ses nouvelles tables, ajoute les RPC de rôles/liaisons/revue/admin et configure le bucket privé `eduflow-teacher-contributions`. La migration Phase 3 ajoute les tables pédagogiques protégées et le bucket privé `eduflow-learning-resources`; elle réutilise le bucket des contributions sans rendre les fichiers publics. Vérifier les politiques Storage et les types/limites dans les migrations avant application.
+2. Ne pas exécuter `db reset`, ne pas supprimer de table/donnée et ne pas désactiver RLS. La deuxième migration est additive et exige le schéma/types Phase 1. Elle active RLS sur ses nouvelles tables, ajoute les RPC de rôles/liaisons/revue/admin et configure le bucket privé `eduflow-teacher-contributions`. La migration Phase 3 ajoute les tables pédagogiques protégées et le bucket privé `eduflow-learning-resources`; elle vérifie que ce dernier existe avec la configuration privée attendue, vérifie que le bucket enseignant est privé et étend son allowlist MIME aux formats de ressources en conservant les types vidéo Phase 2. Si le bucket de ressources existe déjà avec une visibilité, une limite ou une liste MIME différente, la migration échoue explicitement : corriger la configuration après vérification, sans rendre de bucket public. Elle ne supprime aucun objet Storage.
 3. Pour le tout premier administrateur uniquement, identifier manuellement le bon utilisateur depuis l’interface Supabase Auth et ajouter son UUID vérifié par l’éditeur SQL de confiance (jamais depuis une page publique). Exemple à adapter après vérification de l’UUID :
 
 ```sql
@@ -64,3 +64,14 @@ on conflict (user_id, role) do nothing;
 Ajouter `VITE_SUPABASE_URL` et `VITE_SUPABASE_PUBLISHABLE_KEY` dans Project Settings → Environment Variables, uniquement aux environnements voulus. Ajouter la variable Google après test réel seulement, vérifier les URL de redirection Supabase et redéployer manuellement. **Aucun déploiement public n’a été déclenché.**
 
 Les pages de confidentialité et conditions demeurent des brouillons nécessitant une revue juridique et de protection des mineurs avant ouverture publique.
+
+## Contrôle local et CI
+
+```sh
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm build
+```
+
+Le workflow `.github/workflows/ci.yml` exécute ces contrôles sur les pull requests et les poussées vers `main`. Les tests du dépôt sont locaux/statique; ils ne remplacent pas des tests Auth, RLS, Storage ou parcours complets sur une instance Supabase active.

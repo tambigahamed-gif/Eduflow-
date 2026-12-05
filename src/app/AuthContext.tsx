@@ -1,5 +1,5 @@
 /* eslint-disable react-refresh/only-export-components */
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import type { AppRole } from '../types/database';
 import { hasSupabaseConfig, supabase } from '../lib/supabase';
@@ -50,6 +50,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(() => hasSupabaseConfig);
   const [sessionError, setSessionError] = useState<string | null>(null);
   const [accountSnapshot, setAccountSnapshot] = useState<AccountSnapshot | null>(null);
+  const accountRequestId = useRef(0);
   const userId = session?.user.id ?? null;
   const snapshotIsCurrent = Boolean(userId && accountSnapshot?.userId === userId);
   const profile = snapshotIsCurrent ? accountSnapshot?.profile ?? null : null;
@@ -63,6 +64,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const loadAccount = useCallback(async (requestedUserId: string) => {
     const client = supabase;
     if (!client) return;
+    const requestId = ++accountRequestId.current;
     try {
       const [profileResult, roleResult, studentResult] = await Promise.all([
         client.from('profiles').select('first_name,last_name,avatar_url').eq('user_id', requestedUserId).maybeSingle(),
@@ -70,6 +72,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         client.from('student_profiles').select('user_id,education_system_id,school_level_id,class_id,series_id').eq('user_id', requestedUserId).maybeSingle(),
       ]);
       const hasError = Boolean(profileResult.error || roleResult.error || studentResult.error);
+      if (accountRequestId.current !== requestId) return;
       setAccountSnapshot({
         userId: requestedUserId,
         profile: profileResult.data,
@@ -78,6 +81,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         error: hasError ? 'Le profil eduschole n’est pas encore disponible. Vérifie que les migrations nécessaires sont appliquées dans Supabase.' : null,
       });
     } catch {
+      if (accountRequestId.current !== requestId) return;
       setAccountSnapshot({
         userId: requestedUserId,
         profile: null,
@@ -107,6 +111,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     void client.auth.getSession().then(({ data, error }) => {
       if (!active) return;
+      accountRequestId.current += 1;
       setSessionError(error ? 'La session ne peut pas être vérifiée pour le moment.' : null);
       setSession(data.session);
       setLoading(false);
@@ -119,6 +124,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const { data } = client.auth.onAuthStateChange((_event, nextSession) => {
       if (!active) return;
+      accountRequestId.current += 1;
       setSessionError(null);
       setSession(nextSession);
       setLoading(false);

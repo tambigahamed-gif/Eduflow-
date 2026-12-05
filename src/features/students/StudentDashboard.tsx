@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowUpRight, BookOpen, BookOpenCheck, CalendarDays, CircleHelp, GraduationCap, Sparkles } from 'lucide-react';
+import { ArrowUpRight, BookOpen, BookOpenCheck, CalendarDays, CircleHelp, ClipboardCheck, GraduationCap, Sparkles } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../app/AuthContext';
 import { supabase } from '../../lib/supabase';
@@ -49,28 +49,42 @@ export function StudentDashboard() {
         <div className="welcome-illustration" aria-hidden="true"><div className="welcome-book"><BookOpenCheck size={54} strokeWidth={1.5} /></div><Sparkles className="welcome-spark welcome-spark-one" size={21} /><Sparkles className="welcome-spark welcome-spark-two" size={15} /><span className="welcome-arc" /></div>
       </section>
 
-      <div className="dashboard-section-heading"><div><span className="eyebrow">TON ESPACE</span><h2>Prêt pour ton prochain chapitre ?</h2></div><span className="empty-state-badge"><span /> Espace en préparation</span></div>
+      <div className="dashboard-section-heading"><div><span className="eyebrow">TON ESPACE</span><h2>Prêt pour ton prochain chapitre ?</h2></div><span className="empty-state-badge"><span /> Catalogue pédagogique</span></div>
 
       <section className="dashboard-empty-grid">
         <article className="dashboard-empty-card dashboard-primary-card">
           <span className="dashboard-card-icon"><BookOpen size={22} /></span>
           <span className="dashboard-card-status">Bibliothèque</span>
-          <h3>Tes cours apparaîtront ici.</h3>
-          <p>Le catalogue de leçons n’est pas encore ouvert. Les cours vérifiés seront ajoutés à la suite des fondations.</p>
-          <div className="empty-card-footer"><span>Aucun cours publié pour le moment</span><BookOpenCheck size={16} /></div>
+          <h3>Explore les cours de ta classe.</h3>
+          <p>Le catalogue affiche les contenus réellement publiés pour ton parcours. S’il est vide, aucun cours n’a encore été publié pour ta classe.</p>
+          <div className="empty-card-footer"><Link to="/catalog">Ouvrir le catalogue <ArrowUpRight size={16} /></Link></div>
         </article>
         <article className="dashboard-empty-card">
           <span className="dashboard-card-icon icon-soft-yellow"><Sparkles size={21} /></span>
-          <span className="dashboard-card-status">Révisions</span>
-          <h3>Les exercices arrivent ensuite.</h3>
-          <p>Les résultats et recommandations seront affichés quand les exercices seront disponibles.</p>
-          <div className="empty-card-footer"><span>Aucune activité à afficher</span><span className="empty-arrow"><ArrowUpRight size={16} /></span></div>
+          <span className="dashboard-card-status">Mon parcours</span>
+          <h3>Reprends là où tu en étais.</h3>
+          <p>Ton historique et tes favoris se remplissent à partir des leçons et vidéos que tu consultes réellement.</p>
+          <div className="empty-card-footer"><Link to="/history">Voir mon historique <ArrowUpRight size={16} /></Link></div>
+        </article>
+        <article className="dashboard-empty-card">
+          <span className="dashboard-card-icon"><ClipboardCheck size={21} /></span>
+          <span className="dashboard-card-status">S’entraîner</span>
+          <h3>Exercices et examens.</h3>
+          <p>Les évaluations n’apparaissent qu’après l’installation de la Phase 4 sur Supabase et leur publication par l’équipe.</p>
+          <div className="empty-card-footer"><Link to="/assessments">Voir les évaluations <ArrowUpRight size={16} /></Link></div>
+        </article>
+        <article className="dashboard-empty-card">
+          <span className="dashboard-card-icon icon-soft-yellow"><Sparkles size={21} /></span>
+          <span className="dashboard-card-status">Aide aux leçons</span>
+          <h3>Pose une question à EduAI.</h3>
+          <p>Le tuteur s’appuie sur une leçon publiée et ne fonctionne que si son service serveur a été configuré.</p>
+          <div className="empty-card-footer"><Link to="/eduai">Ouvrir EduAI <ArrowUpRight size={16} /></Link></div>
         </article>
       </section>
 
-      <section className="dashboard-honesty-note"><span className="honesty-note-icon"><CircleHelp size={18} /></span><div><strong>Rien n’est inventé dans ton espace.</strong><p>Ta progression apparaîtra ici quand tu auras réellement commencé des leçons ou exercices eduschole.</p></div><Link to="/features" aria-label="Découvrir les prochaines fonctionnalités"><ArrowUpRight size={18} /></Link></section>
+      <section className="dashboard-honesty-note"><span className="honesty-note-icon"><CircleHelp size={18} /></span><div><strong>Rien n’est inventé dans ton espace.</strong><p>La progression affichée vient de tes lectures enregistrées. Les évaluations dépendent de la migration Phase 4 et de contenus publiés; EduAI requiert un service serveur configuré.</p></div><Link to="/features" aria-label="Découvrir les fonctionnalités eduschole"><ArrowUpRight size={18} /></Link></section>
 
-      <section className="dashboard-bottom-note"><span className="bottom-note-icon"><Sparkles size={18} /></span><p><strong>Une étape à la fois.</strong> Les espaces famille, enseignant et les outils pédagogiques seront ajoutés après cette première phase.</p></section>
+      <section className="dashboard-bottom-note"><span className="bottom-note-icon"><Sparkles size={18} /></span><p><strong>Une étape à la fois.</strong> Les outils pédagogiques disponibles s’enrichiront au rythme des contenus vérifiés et publiés par l’équipe.</p></section>
     </div>
   );
 }

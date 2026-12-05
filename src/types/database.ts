@@ -10,6 +10,10 @@ export type ContentType = 'course' | 'resource' | 'exercise' | 'lesson' | 'video
 export type ContentStatus = 'draft' | 'submitted' | 'in_review' | 'approved' | 'rejected';
 export type ContentReviewStatus = Extract<ContentStatus, 'in_review' | 'approved' | 'rejected'>;
 export type LearningContentStatus = 'draft' | 'approved' | 'published' | 'archived';
+export type AssessmentKind = 'exercise' | 'exam';
+export type AssessmentStatus = 'draft' | 'published' | 'archived';
+export type AssessmentItemType = 'single_choice' | 'multiple_choice' | 'short_text';
+export type AssessmentAttemptStatus = 'in_progress' | 'pending_review' | 'graded';
 export type LearningResourceType = 'pdf' | 'document' | 'image' | 'illustration' | 'revision_sheet' | 'audio' | 'other';
 export type VideoProvider = 'youtube' | 'vimeo';
 export type NotificationKind = 'parent_link' | 'role_application' | 'contribution' | 'admin_notice';
@@ -307,6 +311,31 @@ export interface Database {
         { owner_user_id: string; lesson_id?: string | null; video_id?: string | null; last_position_seconds?: number; last_section?: string | null; completed_at?: string | null; last_viewed_at?: string; updated_at?: string },
         never
       >;
+      assessments: Table<
+        { id: string; education_system_id: string; class_id: string; subject_id: string; chapter_id: string | null; series_id: string | null; lesson_id: string | null; title: string; description: string; kind: AssessmentKind; status: AssessmentStatus; duration_minutes: number | null; max_attempts: number; show_score: boolean; show_feedback: boolean; created_by: string; created_at: string; updated_at: string; published_at: string | null },
+        { id?: string; education_system_id: string; class_id: string; subject_id: string; chapter_id?: string | null; series_id?: string | null; lesson_id?: string | null; title: string; description?: string; kind: AssessmentKind; duration_minutes?: number | null; max_attempts?: number; show_score?: boolean; show_feedback?: boolean; created_by: string },
+        { education_system_id?: string; class_id?: string; subject_id?: string; chapter_id?: string | null; series_id?: string | null; lesson_id?: string | null; title?: string; description?: string; kind?: AssessmentKind; duration_minutes?: number | null; max_attempts?: number; show_score?: boolean; show_feedback?: boolean; updated_at?: string }
+      >;
+      assessment_items: Table<
+        { id: string; assessment_id: string; position: number; prompt: string; item_type: AssessmentItemType; options: Json; points: number; created_at: string },
+        { id?: string; assessment_id: string; position: number; prompt: string; item_type: AssessmentItemType; options?: Json; points: number },
+        { position?: number; prompt?: string; item_type?: AssessmentItemType; options?: Json; points?: number }
+      >;
+      assessment_answer_keys: Table<
+        { item_id: string; correct_option_ids: string[]; accepted_texts: string[] },
+        { item_id: string; correct_option_ids?: string[]; accepted_texts?: string[] },
+        { correct_option_ids?: string[]; accepted_texts?: string[] }
+      >;
+      assessment_attempts: Table<
+        { id: string; assessment_id: string; student_user_id: string; attempt_number: number; status: AssessmentAttemptStatus; started_at: string; submitted_at: string | null; score: number | null; score_max: number | null; manual_review_count: number },
+        never,
+        never
+      >;
+      assessment_answers: Table<
+        { id: string; attempt_id: string; item_id: string; response: Json; points_awarded: number; is_correct: boolean | null; reviewer_feedback: string | null; answered_at: string; graded_at: string | null },
+        never,
+        never
+      >;
     };
     Views: Record<never, never>;
     Functions: {
@@ -353,6 +382,12 @@ export interface Database {
       phase3_admin_publish: { Args: { p_kind: 'course' | 'lesson' | 'video' | 'resource'; p_id: string; p_publish: boolean }; Returns: undefined };
       phase3_toggle_favorite: { Args: { p_lesson_id: string | null; p_video_id: string | null; p_favorite: boolean }; Returns: undefined };
       phase3_update_progress: { Args: { p_lesson_id: string | null; p_video_id: string | null; p_position_seconds: number; p_last_section: string | null; p_completed: boolean }; Returns: undefined };
+      phase4_admin_set_assessment_status: { Args: { p_assessment_id: string; p_publish: boolean }; Returns: undefined };
+      phase4_start_attempt: { Args: { p_assessment_id: string }; Returns: string };
+      phase4_save_answer: { Args: { p_attempt_id: string; p_item_id: string; p_response: Json }; Returns: undefined };
+      phase4_submit_attempt: { Args: { p_attempt_id: string }; Returns: undefined };
+      phase4_get_attempt: { Args: { p_attempt_id: string }; Returns: Json };
+      phase4_admin_grade_short_answer: { Args: { p_attempt_id: string; p_item_id: string; p_points: number; p_feedback?: string | null }; Returns: undefined };
     };
     Enums: {
       app_role: AppRole;
@@ -365,6 +400,10 @@ export interface Database {
       content_submission_type: ContentType;
       content_status: ContentStatus;
       learning_content_status: LearningContentStatus;
+      assessment_kind: AssessmentKind;
+      assessment_status: AssessmentStatus;
+      assessment_item_type: AssessmentItemType;
+      assessment_attempt_status: AssessmentAttemptStatus;
       notification_kind: NotificationKind;
       report_frequency: ReportFrequency;
     };

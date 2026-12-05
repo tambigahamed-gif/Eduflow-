@@ -964,3 +964,41 @@ a.learning-card:hover { transform: translateY(-2px); border-color: #bfd0f3; box-
 @media (prefers-reduced-motion: reduce) {
   .learning-card, .learning-card:hover { transition: none; transform: none; }
 }
+
+/* Phase 4: évaluations et tuteur EduAI */
+.learning-assessment-items { width: min(820px, 100%); margin: 18px auto; }
+.learning-content-section > h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.learning-answer-options { display: grid; gap: 9px; margin: 14px 0 0; padding: 13px; border: 1px solid #e3e9f2; border-radius: 12px; }
+.learning-answer-options legend { padding: 0 5px; color: #52617b; font-size: 10px; font-weight: 750; }
+.learning-answer-options label { display: flex; align-items: flex-start; gap: 9px; color: #394965; font-size: 11px; line-height: 1.6; }
+.learning-answer-options input { margin-top: 3px; accent-color: var(--blue); }
+.learning-answer-text { display: flex; flex-direction: column; gap: 7px; color: #394965; font-size: 10px; font-weight: 750; }
+.learning-answer-text textarea { min-height: 90px; padding: 10px; border: 1px solid #dfe5ee; border-radius: 10px; font: inherit; resize: vertical; }
+.learning-admin-select { flex: 1 1 250px; padding: 0; border: 0; background: transparent; text-align: left; cursor: pointer; }
+.learning-admin-select strong, .learning-admin-select small { display: block; overflow-wrap: anywhere; }
+.learning-admin-row.is-selected { margin-inline: -8px; padding-inline: 8px; border-radius: 10px; background: #f4f7ff; }
+.learning-review-list { display: grid; gap: 10px; }
+.learning-review-list blockquote { margin: 9px 0 14px; padding: 12px; border-left: 3px solid var(--blue); border-radius: 0 9px 9px 0; color: #354563; background: #f6f8fc; font-size: 11px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.learning-form-wide { grid-column: 1 / -1; }
+.learning-ai-notice { display: flex; align-items: flex-start; gap: 12px; color: var(--blue); background: #f5f8ff; }
+.learning-ai-notice > div { min-width: 0; }
+.learning-ai-notice strong { color: var(--navy); font-size: 12px; }
+.learning-ai-notice p { margin: 6px 0 0; color: #64728b; font-size: 10px; line-height: 1.7; }
+.learning-ai-lesson { display: flex; flex-direction: column; gap: 7px; max-width: 520px; margin: 16px 0; color: #465571; font-size: 10px; font-weight: 750; }
+.learning-ai-lesson select { min-height: 42px; padding: 9px 12px; border: 1px solid #dfe5ee; border-radius: 10px; color: var(--navy); background: #fff; font: inherit; }
+.learning-ai-chat { display: flex; flex-direction: column; gap: 11px; min-height: 180px; max-height: 55vh; overflow: auto; padding: 16px; border: 1px solid #e5eaf2; border-radius: 15px; background: #fff; }
+.learning-ai-placeholder { margin: auto; color: #7b879b; font-size: 11px; line-height: 1.7; text-align: center; }
+.learning-ai-message { max-width: min(760px, 92%); padding: 12px 14px; border-radius: 13px; }
+.learning-ai-message strong { color: var(--navy); font-size: 9px; }
+.learning-ai-message p { margin: 5px 0 0; color: #465571; font-size: 11px; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; }
+.learning-ai-student { align-self: flex-end; background: #edf3ff; }
+.learning-ai-assistant { align-self: flex-start; border: 1px solid #e6ebf3; background: #fafbfe; }
+.learning-ai-form { margin-top: 12px; }
+.learning-ai-form-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.learning-ai-form-footer small { color: #7e8aa0; font-size: 9px; }
+@media (max-width: 620px) {
+  .learning-ai-message { max-width: 100%; }
+  .learning-ai-chat { padding: 10px; }
+  .learning-ai-form-footer { align-items: stretch; flex-direction: column; }
+  .learning-ai-form-footer .phase2-button { justify-content: center; }
+}

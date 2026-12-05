@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BookOpen, BriefcaseBusiness, FileText, GraduationCap, LogOut, Menu, Settings, ShieldCheck, Users, X, type LucideIcon } from 'lucide-react';
+import { BookOpen, BriefcaseBusiness, ClipboardCheck, FileText, GraduationCap, LogOut, Menu, Settings, ShieldCheck, Users, X, type LucideIcon } from 'lucide-react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { Brand } from '../components/Brand';
 import { useAuth } from '../app/AuthContext';
@@ -104,6 +104,7 @@ export function AdminLayout() {
     { to: '/admin/contributions', label: 'Contributions', icon: ShieldCheck },
     { to: '/admin/programme', label: 'Programme scolaire', icon: Settings },
     { to: '/admin/learning-content', label: 'Contenus pédagogiques', icon: BookOpen },
+    { to: '/admin/assessments', label: 'Évaluations et examens', icon: ClipboardCheck },
     { to: '/admin/notifications', label: 'Notifications', icon: ShieldCheck },
     { to: '/admin/audit', label: 'Journal d’audit', icon: ShieldCheck },
   ]} />;

@@ -76,7 +76,7 @@ create table public.learning_resources (
  approved_by uuid references auth.users(id) on delete restrict, source_submission_id uuid unique references public.content_submissions(id) on delete set null,
  created_at timestamptz not null default now(), updated_at timestamptz not null default now(), published_at timestamptz, archived_at timestamptz,
  foreign key(class_id,subject_id) references public.school_class_subjects(class_id,subject_id) on delete restrict,
- check(storage_bucket='eduflow-learning-resources' and char_length(storage_path)>0)
+ check(storage_bucket in ('eduflow-learning-resources','eduflow-teacher-contributions') and char_length(storage_path)>0)
 );
 create table public.learning_videos (
  id uuid primary key default gen_random_uuid(), lesson_id uuid references public.learning_lessons(id) on delete restrict,
@@ -215,10 +215,23 @@ end $f$;
 revoke all on function public.phase3_admin_publish(text,uuid,boolean) from public,anon;
 grant execute on function public.phase3_admin_publish(text,uuid,boolean) to authenticated;
 
--- Private bucket only when absent; do not alter visibility or configuration of an existing bucket.
+-- Create the library bucket only when absent; reject an existing bucket that is not private/configured as expected.
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
 values('eduflow-learning-resources','eduflow-learning-resources',false,52428800,array['application/pdf','application/vnd.openxmlformats-officedocument.wordprocessingml.document','image/jpeg','image/png','image/webp','audio/mpeg','audio/mp4','text/plain'])
 on conflict(id) do nothing;
+do $bucket$
+declare expected_mimes text[] := array['application/pdf','application/vnd.openxmlformats-officedocument.wordprocessingml.document','image/jpeg','image/png','image/webp','audio/mpeg','audio/mp4','text/plain'];
+ teacher_mimes text[] := array['application/pdf','video/mp4','video/webm','application/vnd.openxmlformats-officedocument.wordprocessingml.document','image/jpeg','image/png','image/webp','audio/mpeg','audio/mp4','text/plain'];
+begin
+ if exists(select 1 from storage.buckets where id='eduflow-learning-resources' and (public or file_size_limit is distinct from 52428800 or allowed_mime_types is distinct from expected_mimes)) then
+  raise exception 'eduflow_learning_bucket_configuration_mismatch';
+ end if;
+ if not exists(select 1 from storage.buckets where id='eduflow-teacher-contributions' and not public) then
+  raise exception 'eduflow_teacher_bucket_missing_or_public';
+ end if;
+ update storage.buckets set file_size_limit=52428800,allowed_mime_types=teacher_mimes where id='eduflow-teacher-contributions' and not public;
+end
+$bucket$;
 -- Access to teacher-uploaded objects is tied to a published and eligible canonical resource path.
 create policy phase3_learning_resource_read on storage.objects for select to authenticated using(bucket_id='eduflow-learning-resources' and exists(
  select 1 from public.learning_resources r where r.storage_bucket=storage.objects.bucket_id and r.storage_path=storage.objects.name and r.status='published' and public.phase3_student_matches(r.education_system_id,r.class_id)
@@ -229,9 +242,7 @@ alter table public.learning_courses add column series_id uuid references public.
 alter table public.learning_resources add column series_id uuid references public.school_series(id) on delete restrict;
 alter table public.learning_videos add column series_id uuid references public.school_series(id) on delete restrict;
 drop policy if exists phase3_learning_resource_read on storage.objects;
--- Resource type allowlist is defined exactly once in the table declaration.
-alter table public.learning_resources add constraint learning_resources_storage_bucket_check
-  check(storage_bucket in ('eduflow-learning-resources','eduflow-teacher-contributions') and char_length(storage_path)>0);
+-- The resource table declaration already permits both private buckets.
 alter table public.student_favorites drop constraint if exists student_favorites_check;
 alter table public.student_favorites add constraint student_favorites_exactly_one_target
   check ((lesson_id is not null and video_id is null) or (lesson_id is null and video_id is not null));
@@ -353,7 +364,7 @@ revoke all on function public.phase3_toggle_favorite(uuid,uuid,boolean),public.p
 grant execute on function public.phase3_toggle_favorite(uuid,uuid,boolean),public.phase3_update_progress(uuid,uuid,integer,text,boolean) to authenticated;
 
 -- Exact-object student reads; contribution bucket owner/admin Phase 2 policies are untouched.
-create policy phase3_learning_resource_contribution_read on storage.objects for select to authenticated using(bucket_id in ('eduflow-learning-resources','eduflow-teacher-contributions') and exists(select 1 from public.learning_resources r where r.storage_bucket=storage.objects.bucket_id and r.storage_path=storage.objects.name and r.status='published' and public.phase3_student_matches(r.education_system_id,r.class_id,r.series_id)));
+create policy phase3_learning_resource_contribution_read on storage.objects for select to authenticated using(bucket_id in ('eduflow-learning-resources','eduflow-teacher-contributions') and exists(select 1 from public.learning_resources r where r.storage_bucket=storage.objects.bucket_id and r.storage_path=storage.objects.name and r.status='published' and r.downloadable and public.phase3_student_matches(r.education_system_id,r.class_id,r.series_id)));
 create policy phase3_library_admin_read on storage.objects for select to authenticated using(bucket_id='eduflow-learning-resources' and public.phase3_user_has_role('admin'::public.app_role));
 create policy phase3_library_admin_insert on storage.objects for insert to authenticated with check(bucket_id='eduflow-learning-resources' and public.phase3_user_has_role('admin'::public.app_role));
 -- Deliberately no object UPDATE/DELETE policies for admins in the library bucket.

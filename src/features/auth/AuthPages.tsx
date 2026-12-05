@@ -5,6 +5,7 @@ import type { AuthError } from '@supabase/supabase-js';
 import { ConfigNotice } from '../../components/ConfigNotice';
 import { hasSupabaseConfig, isGoogleOAuthConfigured, supabase } from '../../lib/supabase';
 import { normalizeEmail, validateEmail, validateName, validatePassword } from '../../lib/validation';
+import { safeInternalRedirect } from '../../lib/safeRedirect';
 import { useAuth } from '../../app/AuthContext';
 
 type FormState = 'idle' | 'busy' | 'success';
@@ -110,10 +111,11 @@ export function LoginPage() {
   const location = useLocation();
   const { user } = useAuth();
   const from = (location.state as { from?: string } | null)?.from;
+  const redirectTarget = safeInternalRedirect(from);
 
   useEffect(() => {
-    if (user) navigate('/dashboard', { replace: true });
-  }, [user, navigate]);
+    if (user) navigate(redirectTarget, { replace: true });
+  }, [user, navigate, redirectTarget]);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -132,7 +134,7 @@ export function LoginPage() {
       setErrorMessage(readableAuthError(error));
       return;
     }
-    navigate(from === '/onboarding' ? '/onboarding' : '/dashboard', { replace: true });
+    navigate(redirectTarget, { replace: true });
   };
 
   const continueWithGoogle = async () => {
@@ -140,7 +142,7 @@ export function LoginPage() {
     setState('busy');
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo: `${window.location.origin}/auth/callback?next=/dashboard` },
+      options: { redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(redirectTarget)}` },
     });
     if (error) {
       setState('idle');
@@ -372,7 +374,7 @@ export function AuthCallbackPage() {
       }
       if (data.session || user) {
         const requested = new URLSearchParams(location.search).get('next');
-        const safeTarget = requested === '/onboarding' ? '/onboarding' : '/dashboard';
+        const safeTarget = safeInternalRedirect(requested);
         navigate(safeTarget, { replace: true });
       } else {
         setCallbackState('invalid');

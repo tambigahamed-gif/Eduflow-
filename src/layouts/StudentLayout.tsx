@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BookOpen, Bookmark, ChevronDown, FileText, GraduationCap, History, Link2, LogOut, Menu, PlayCircle, X } from 'lucide-react';
+import { BookOpen, Bookmark, ChevronDown, ClipboardCheck, FileText, GraduationCap, History, Link2, LogOut, Menu, PlayCircle, Sparkles, X } from 'lucide-react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { Brand } from '../components/Brand';
 import { useAuth } from '../app/AuthContext';
@@ -41,6 +41,8 @@ export function StudentLayout() {
           <NavLink to="/catalog" className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} onClick={() => setMenuOpen(false)}><GraduationCap size={18} /> Cours et matières</NavLink>
           <NavLink to="/resources" className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} onClick={() => setMenuOpen(false)}><FileText size={18} /> Bibliothèque</NavLink>
           <NavLink to="/videos" className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} onClick={() => setMenuOpen(false)}><PlayCircle size={18} /> Vidéos</NavLink>
+          <NavLink to="/assessments" className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} onClick={() => setMenuOpen(false)}><ClipboardCheck size={18} /> Exercices et examens</NavLink>
+          <NavLink to="/eduai" className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} onClick={() => setMenuOpen(false)}><Sparkles size={18} /> EduAI · tuteur</NavLink>
           <NavLink to="/favorites" className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} onClick={() => setMenuOpen(false)}><Bookmark size={18} /> Mes favoris</NavLink>
           <NavLink to="/history" className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} onClick={() => setMenuOpen(false)}><History size={18} /> Historique et reprise</NavLink>
           <span className="sidebar-label">FAMILLE</span>

@@ -1,6 +1,6 @@
-# eduschole — Suivi des phases 1, 2 et 3
+# eduschole — Suivi des phases 1 à 4
 
-Les critères et statuts des Phases 1–2 ci-dessous sont conservés comme historique. La Phase 3 est maintenant autorisée; ne développer que son périmètre, et ne pas passer à la Phase 4. Chaque case ne sera cochée qu’après livraison et vérification du comportement concerné.
+Les critères et statuts des Phases 1–3 ci-dessous sont conservés comme historique. La Phase 4 a été explicitement autorisée le 4 décembre 2026, en local uniquement. Les cases restent non cochées tant que la vérification live Supabase n’a pas été faite; chaque étape distingue le code livré des services réellement configurés.
 
 ## Phase 1 — Fondations (historique conservé)
 
@@ -103,7 +103,7 @@ Les critères et statuts des Phases 1–2 ci-dessous sont conservés comme histo
 - [ ] « Conserve toutes les fonctionnalités des phases précédentes. » Garder les routes, droits, parcours Auth et espaces parent/enseignant/admin des Phases 1–2; étendre leur code sans régression ni migration destructive. Toutes les nouvelles tables activeront RLS; aucune clé secrète/service-role dans le frontend. État Phase 3 : pages/espaces existants conservés et routeur étendu; pas de migration destructive détectée. Pas de test Supabase Auth/RLS live.
 - [ ] « Ne développe pas encore les examens complets ni EduAI. » Aucun examen complet, moteur de correction, analyse IA, génération par IA, score fictif ou contenu pédagogique de démonstration ne doit être ajouté. Vérifié : aucun examen complet, moteur de correction, EduAI ou nouveau score n’a été ajouté; le champ « exercices » est une liste éditoriale.
 - [ ] « Tester la création, modification, consultation, recherche, stockage, validation, permissions et affichage mobile. » Vérifier les parcours côté interface et permissions avec des contrôles locaux; distinguer tests réussis, échoués et bloqués. Les tests Auth/RLS/Storage/rôles live et l’application de migration ne peuvent être déclarés réussis sans Supabase configuré et une instance cible confirmée; ne pas exécuter de migration contre une cible inconnue. État vérifié localement : lint, TypeScript, 33 tests, build, 50 routes et screenshots 375×812; contrôle d’intégration Auth/RLS/Storage/création/revue/publication réel bloqué sans paramètres Supabase.
-- [ ] « À la fin, fournir un rapport et attendre ma validation avant la phase 4. » Détailler les changements, fichiers, migration livrée et état d’application réel, tables/RLS, fonctions opérationnelles, tests, variables/configuration Supabase/Vercel requises et blocages. Arrêter après la Phase 3; ne pas commencer la Phase 4 ni publier sur Vercel sans demande distincte. Rapport détaillé créé dans `PHASE3_REPORT.md`. Commit Phase 3 poussé sur `main` du projet et du dépôt GitHub; build déclaré mais aucun déploiement Vercel. Arrêter et attendre la validation utilisateur avant toute Phase 4.
+- [ ] « À la fin, fournir un rapport et attendre ma validation avant la phase 4. » **Historique à la clôture Phase 3 :** rapport dans `PHASE3_REPORT.md`; la Phase 3 avait été poussée sur `main`, sans déploiement Vercel. L’utilisateur a ensuite explicitement autorisé la Phase 4 le 4 décembre 2026, en local uniquement; aucun push ou déploiement n’en découle.
 
 
 ## Changement d’identité — eduschole
@@ -112,3 +112,26 @@ Les critères et statuts des Phases 1–2 ci-dessous sont conservés comme histo
 - [x] « Intègre les nouveau logo fourni et applique sa nouvelle identité visuelle : bleu nuit (#172554), bleu (#2563EB), orange (#F97316) et jaune (#FBBF24). » Logo horizontal versionné dans `public/eduschole-logo.png` pour rester portable vers Vercel; icône 256×256 utilisée comme favicon; CDN HTTPS de `logoUrl` vérifié, couleurs définies et slogan « Apprendre • Progresser • Réussir » appliqué.
 - [x] « Conserve toutes les fonctionnalités, le code, les comptes utilisateurs et les données Supabase. Ne reconstruis pas le projet et ne supprime rien. » Changement limité à l’identité et aux métadonnées; aucun code métier remplacé, aucune migration/table/bucket modifié et aucune opération destructive Supabase exécutée.
 - [x] « Vérifie que le site fonctionne toujours sur mobile et ordinateur, puis teste le build. » Captures Preview 1280×900 et 390×844; accueil, manifeste (50 routes) et icône HTTP 200; lint, TypeScript, 33 tests, build production et `git diff --check` réussis.
+
+
+## Phase 4 — Évaluations, examens et EduAI (autorisée localement le 4 décembre 2026)
+
+### Évaluations et examens
+
+- [x] Le CMS admin crée des brouillons, structure les questions (choix unique, choix multiples, réponse courte), stocke les corrigés séparément, publie uniquement via RPC de validation, archive et corrige les réponses libres. Le contenu d’une évaluation publiée ou commencée est verrouillé côté base.
+- [x] L’espace élève permet de reprendre ou démarrer une tentative, sauvegarde ses réponses sérialisées/débouncées, attend leur enregistrement avant soumission, gère le temps et montre les résultats/retours selon la configuration de visibilité.
+- [x] La notation automatique et la correction manuelle s’exécutent en SQL; les événements de résultat sont envoyés aux rapports parentaux après notation complète. Des tests statiques Phase 4 couvrent RLS, privilèges, séparation des corrigés et validation JSON.
+- [ ] Migration `20261204160500_phase4_assessments_eduai.sql` livrée dans le dépôt local, additive et non appliquée. Parse syntaxique PostgreSQL externe réussi (71 statements de premier niveau); les blocs PL/pgSQL ne sont pas compilés contre un serveur. Vérification des migrations préalables, test sur Supabase de test et tests réels de RLS/RPC obligatoires avant application.
+
+### EduAI
+
+- [x] Interface française connectée à une fonction Edge qui vérifie la session/rôle, limite l’accès aux leçons publiées accessibles, applique un quota serveur (10 requêtes/10 min et 50/24 h par utilisateur), et n’enregistre pas le texte des questions ou réponses.
+- [x] Secret fournisseur uniquement côté fonction Edge; CORS en liste blanche fail-closed, réponse OPTIONS 204 sans corps, protection contre les payloads trop longs.
+- [ ] La fonction n’est pas déployée/configurée; il faut une origine explicite `EDUSCHOLE_ALLOWED_ORIGINS`, `EDUAI_API_KEY`, et les secrets Supabase Edge requis. Aucune clé fournisseur n’a été fournie ni ajoutée; aucun appel fournisseur n’a été fait.
+
+### Corrections CMS Phase 3 et contrôles
+
+- [x] Le CMS Phase 3 peut désormais modifier les champs pédagogiques complets d’une leçon, le rattachement/curriculum d’un cours, la configuration d’une vidéo et les métadonnées d’une ressource. Le fichier privé associé à une ressource n’est pas remplacé par l’édition de ses métadonnées.
+- [x] Résultats locaux : `pnpm lint` réussi; `pnpm typecheck` réussi; `pnpm test` réussi — 49 tests / 7 fichiers; `pnpm build` réussi; `git diff --check` réussi; manifeste JSON valide — 54 routes.
+- [ ] Le build Vite signale un chunk JavaScript minifié de 510,84 kB (avertissement informatif, build réussi). Les parcours visuels authentifiés et intégrations backend ne sont pas testés faute d’environnement Supabase configuré.
+- [ ] Tous les changements restent locaux/non commités dans cette session; aucun SQL, secret, push ou déploiement distant n’a été exécuté.
