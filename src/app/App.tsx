@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './AuthContext';
+import { UserPreferencesProvider } from './UserPreferencesContext';
 import { hasSupabaseConfig } from '../lib/supabase';
 import type { AppRole } from '../types/database';
 import { PublicLayout } from '../layouts/PublicLayout';
@@ -22,6 +23,7 @@ import { TeacherLearningSubmissionsPage } from '../features/teachers/TeacherLear
 import { StudentAssessmentsPage, StudentAssessmentAttemptPage } from '../features/assessments/StudentAssessments';
 import { AssessmentAdminPage } from '../features/assessments/AssessmentAdmin';
 import { EduAIAssistantPage } from '../features/ai/EduAIAssistant';
+import { AccountSettingsPage } from '../features/settings/AccountSettingsPage';
 import { ConfigNotice } from '../components/ConfigNotice';
 
 function AccountGate({ required, studentFlow = false }: { required?: AppRole; studentFlow?: boolean }) {
@@ -45,6 +47,7 @@ export function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
+        <UserPreferencesProvider>
         <Routes>
           <Route element={<PublicLayout />}>
             <Route path="/" element={<HomePage />} />
@@ -66,6 +69,7 @@ export function App() {
             <Route element={<StudentLayout />}>
             <Route path="/onboarding" element={<OnboardingPage />} />
             <Route path="/dashboard" element={<StudentDashboard />} />
+            <Route path="/settings" element={<AccountSettingsPage role="student" />} />
             <Route path="/student/parent-links" element={<StudentGuardianLinksPage />} />
             <Route path="/catalog" element={<LearningCatalogPage />} />
             <Route path="/courses/:courseId" element={<CourseLearningPage />} />
@@ -85,6 +89,7 @@ export function App() {
           <Route element={<AccountGate required="parent" />}>
             <Route element={<ParentLayout />}>
               <Route path="/parent/dashboard" element={<ParentDashboard />} />
+              <Route path="/parent/settings" element={<AccountSettingsPage role="parent" />} />
               <Route path="/parent/children" element={<ParentChildrenPage />} />
               <Route path="/parent/progress" element={<ParentProgressPage />} />
               <Route path="/parent/results" element={<ParentResultsPage />} />
@@ -95,6 +100,7 @@ export function App() {
           <Route element={<AccountGate required="teacher" />}>
             <Route element={<TeacherLayout />}>
               <Route path="/teacher/dashboard" element={<TeacherDashboard />} />
+              <Route path="/teacher/settings" element={<AccountSettingsPage role="teacher" />} />
               <Route path="/teacher/profile" element={<TeacherProfilePage />} />
               <Route path="/teacher/contributions" element={<TeacherSubmissionsPage />} />
               <Route path="/teacher/resources" element={<TeacherResourcesPage />} />
@@ -106,6 +112,7 @@ export function App() {
           <Route element={<AccountGate required="admin" />}>
             <Route element={<AdminLayout />}>
               <Route path="/admin" element={<AdminDashboard />} />
+              <Route path="/admin/settings" element={<AccountSettingsPage role="admin" />} />
               <Route path="/admin/users" element={<AdminUsersPage />} />
               <Route path="/admin/students" element={<AdminStudentsPage />} />
               <Route path="/admin/parents" element={<AdminParentsPage />} />
@@ -121,6 +128,7 @@ export function App() {
           <Route path="/404" element={<NotFound />} />
           <Route path="*" element={<Navigate to="/404" replace />} />
         </Routes>
+        </UserPreferencesProvider>
       </AuthProvider>
     </BrowserRouter>
   );
