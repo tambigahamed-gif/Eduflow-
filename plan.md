@@ -118,3 +118,29 @@ Réutiliser le modèle `profiles`/`student_profiles` et le déclencheur d’auth
 - `supabase/migrations/` : unique migration strictement additive pour colonnes/statuts/RPC/RLS/bucket et journal de revue; non appliquée dans cette tâche.
 
 Le test en direct nécessitera les valeurs de configuration Supabase, l’application contrôlée des migrations antérieures et nouvelle, puis des comptes de test distincts. Pas de push GitHub, de migration distante ni de déploiement Vercel autorisé.
+
+## Stockage média, vidéos et exercices — autorisés en local le 6 décembre 2026
+
+### État et architecture réutilisée
+
+L’audit en lecture seule confirme que Phase 3 possède déjà `learning_resources`, `learning_videos`, `learning_lessons`, les politiques RLS, des buckets privés Supabase et la progression/reprise vidéo. Les vidéos élèves sont actuellement des liens YouTube/Vimeo via `ExternalVideoPlayer`; les contributions enseignant de la Phase 2 acceptent des PDF/MP4/WebM jusqu’à 50 MiB dans `eduflow-teacher-contributions`, tandis que l’éditeur Phase 3 accepte des ressources/documents jusqu’à 50 MiB et des vidéos externes, toutes en brouillon puis revue admin. Les évaluations Phase 4 ont déjà un modèle questions/réponses/tentatives/correction; ne pas créer un deuxième moteur. Aucun paramètre Supabase local (`.env`, `.env.local`) n’est présent, donc aucune mutation distante ni validation réelle de permissions n’est possible dans ce travail.
+
+### Choix média
+
+Conserver Supabase Auth, PostgreSQL, RLS, les buckets et fichiers historiques; ne pas migrer/effacer les objets existants. Ajouter R2 pour les nouvelles vidéos pédagogiques téléversées uniquement. Ajouter des fonctions Node.js sous `api/` (Vercel), le navigateur téléverse directement les parties multipart à R2 via des URLs présignées de courte durée. Les fonctions vérifient le JWT auprès de Supabase et valident rôle enseignant actif, propriétaire, brouillon et quotas avant de créer, finaliser, annuler, signer la lecture ou supprimer. Les secrets Supabase admin et R2 restent uniquement côté serveur; aucun proxy des corps vidéo à travers Vercel.
+
+Les métadonnées R2 sont ajoutées en tables relationnelles connectées aux vidéos/contributions existantes; cycle enseignant brouillon → soumis → décision administrateur conservé. Les PDF/images légers restent dans Storage Supabase. Le lecteur HTML5 utilise Range avec un GET temporairement signé; la progression continue d’utiliser la RPC existante. Le premier périmètre accepte une source MP4 adaptée au web et une seule qualité : R2 ne transcode pas. Le transcodage, HLS et renditions ne sont pas ajoutés sans budget et validation séparés. Une source technique officielle et ses prix datés sont consignés dans `STOCKAGE_VIDEO_RECHERCHE.md`.
+
+### Exercices et ressources
+
+Étendre le workflow Phase 4 à la création enseignant et à la revue admin sur les tables/RPC `assessments`, éléments/questions, clés de réponse, tentatives et réponses existantes. Les enseignants ne peuvent pas lire/modifier les corrigés protégés ni publier eux-mêmes; résultats et droits existants demeurent. Améliorer les formulaires élève/enseignant pour PDF et images, édition/remplacement/suppression conditionnés par propriétaire/statut, lecteur PDF intégré si le navigateur le prend en charge, affichage d’images agrandissables, téléchargements soumis à `downloadable` et aux vérifications serveur existantes.
+
+### Structure réutilisée/ajoutée
+
+- `api/index.ts`, `api/_lib/` : endpoints Vercel et vérifications Auth/RLS/permissions R2; aucune donnée fichier dans les body Function.
+- `src/features/teachers/` : upload reprenable multipart et gestion de ses propositions; pas de publication enseignant.
+- `src/features/learning/` : lecteur vidéo local Range, aperçus PDF/images et contrôles mobile; conserver le lecteur externe existant.
+- `src/features/assessments/` : étendre les outils existants de création d’évaluations et de tentatives.
+- `supabase/migrations/` et `src/types/database.ts` : migration strictement additive et types alignés.
+
+Toute migration Supabase reste locale/non exécutée. Les valeurs `.env`/Vercel Cloudflare, la configuration des CORS, bucket et clés doivent être fournies/configurées par l’utilisateur après revue; aucune migration distante, opération destructive, publication ni déploiement n’est autorisé par cette confirmation.

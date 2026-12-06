@@ -16,7 +16,7 @@ export type AssessmentStatus = 'draft' | 'published' | 'archived';
 export type AssessmentItemType = 'single_choice' | 'multiple_choice' | 'short_text';
 export type AssessmentAttemptStatus = 'in_progress' | 'pending_review' | 'graded';
 export type LearningResourceType = 'pdf' | 'document' | 'image' | 'illustration' | 'revision_sheet' | 'audio' | 'other';
-export type VideoProvider = 'youtube' | 'vimeo';
+export type VideoProvider = 'youtube' | 'vimeo' | 'r2';
 export type NotificationKind = 'parent_link' | 'role_application' | 'contribution' | 'admin_notice';
 export type ReportFrequency = 'none' | 'weekly' | 'monthly';
 
@@ -316,8 +316,18 @@ export interface Database {
         { id?: string; lesson_id?: string | null; education_system_id: string; class_id: string; subject_id: string; chapter_id?: string | null; series_id?: string | null; title: string; description?: string; resource_type: LearningResourceType; storage_bucket?: string; storage_path: string; mime_type: string; file_size: number; downloadable?: boolean; status?: LearningContentStatus; author_user_id: string; approved_by?: string | null; source_submission_id?: string | null; created_at?: string; updated_at?: string; published_at?: string | null; archived_at?: string | null }
       >;
       learning_videos: Table<
-        { id: string; lesson_id: string | null; education_system_id: string; class_id: string; subject_id: string; chapter_id: string | null; series_id: string | null; title: string; description: string; provider: VideoProvider; external_url: string; thumbnail_url: string | null; duration_seconds: number | null; status: LearningContentStatus; author_user_id: string; approved_by: string | null; source_submission_id: string | null; created_at: string; updated_at: string; published_at: string | null; archived_at: string | null },
-        { id?: string; lesson_id?: string | null; education_system_id: string; class_id: string; subject_id: string; chapter_id?: string | null; series_id?: string | null; title: string; description?: string; provider: VideoProvider; external_url: string; thumbnail_url?: string | null; duration_seconds?: number | null; status?: LearningContentStatus; author_user_id: string; approved_by?: string | null; source_submission_id?: string | null; created_at?: string; updated_at?: string; published_at?: string | null; archived_at?: string | null }
+        { id: string; lesson_id: string | null; education_system_id: string; class_id: string; subject_id: string; chapter_id: string | null; series_id: string | null; title: string; description: string; provider: VideoProvider; external_url: string | null; thumbnail_url: string | null; duration_seconds: number | null; status: LearningContentStatus; author_user_id: string; approved_by: string | null; source_submission_id: string | null; created_at: string; updated_at: string; published_at: string | null; archived_at: string | null },
+        { id?: string; lesson_id?: string | null; education_system_id: string; class_id: string; subject_id: string; chapter_id?: string | null; series_id?: string | null; title: string; description?: string; provider: VideoProvider; external_url: string | null; thumbnail_url?: string | null; duration_seconds?: number | null; status?: LearningContentStatus; author_user_id: string; approved_by?: string | null; source_submission_id?: string | null; created_at?: string; updated_at?: string; published_at?: string | null; archived_at?: string | null }
+      >;
+      learning_video_files: Table<
+        { id: string; submission_id: string; video_id: string | null; storage_provider: 'r2'; object_key: string; original_filename: string; mime_type: 'video/mp4'; file_size: number; status: 'uploading' | 'uploaded' | 'approved' | 'archived'; created_at: string; updated_at: string },
+        never,
+        never
+      >;
+      learning_video_upload_sessions: Table<
+        { id: string; file_id: string; submission_id: string; teacher_user_id: string; multipart_upload_id: string; status: 'uploading' | 'completed' | 'aborted' | 'expired'; expires_at: string; created_at: string; updated_at: string },
+        never,
+        never
       >;
       student_favorites: Table<
         { owner_user_id: string; lesson_id: string | null; video_id: string | null; created_at: string },

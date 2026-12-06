@@ -171,9 +171,18 @@ export function AdminContributionsPage() {
     if (!supabase) return;
     setFileBusy(asset.path); setFileError('');
     try {
-      const { data, error: storageError } = await supabase.storage.from('eduflow-teacher-contributions').createSignedUrl(asset.path, 60);
-      if (storageError) throw storageError;
-      setSignedFiles((current) => ({ ...current, [asset.path]: data.signedUrl }));
+      if (asset.mime === 'video/mp4' && asset.path.startsWith('r2:')) {
+        const { data: auth, error: authError } = await supabase.auth.getSession();
+        if (authError || !auth.session?.access_token) throw new Error('Session administrateur indisponible.');
+        const response = await fetch('/api/learning-media', { method: 'POST', headers: { authorization: `Bearer ${auth.session.access_token}`, 'content-type': 'application/json' }, body: JSON.stringify({ action: 'review', submissionId: selected?.id }) });
+        const result = await response.json() as { url?: string; error?: string };
+        if (!response.ok || !result.url) throw new Error(result.error || 'Prévisualisation R2 indisponible.');
+        setSignedFiles((current) => ({ ...current, [asset.path]: result.url! }));
+      } else {
+        const { data, error: storageError } = await supabase.storage.from('eduflow-teacher-contributions').createSignedUrl(asset.path, 60);
+        if (storageError) throw storageError;
+        setSignedFiles((current) => ({ ...current, [asset.path]: data.signedUrl }));
+      }
     } catch { setFileError('Le fichier privé ne peut pas être ouvert; vérifie les droits Storage et la configuration du bucket.'); }
     finally { setFileBusy(''); }
   }
@@ -193,10 +202,10 @@ export function AdminContributionsPage() {
       <button className="phase2-icon-button" aria-label="Fermer" onClick={() => setSelected(null)}><X size={18}/></button>
       <p className="phase2-eyebrow">{reviewStatusLabel(selected.status)}</p><h2 id="phase2-detail-title">{selected.title}</h2><p>{selected.description || 'Aucune description.'}</p>
       <h3>Fichiers privés</h3>
-      {!selectedAssets.length ? <p>Aucun fichier associé à cette soumission.</p> : <ul className="phase2-private-files">{selectedAssets.map((asset) => <li key={asset.path}><span><strong>{asset.name}</strong><small>{asset.mime} · {(asset.size / 1024 / 1024).toFixed(1)} MiB</small></span>{signedFiles[asset.path] ? <a href={signedFiles[asset.path]} target="_blank" rel="noreferrer">Ouvrir le fichier (lien temporaire)</a> : <button className="phase2-button phase2-button-secondary" type="button" disabled={fileBusy === asset.path} onClick={() => void createSignedFile(asset)}>{fileBusy === asset.path ? 'Création…' : 'Créer un lien privé · 60 s'}</button>}</li>)}</ul>}
+      {!selectedAssets.length ? <p>Aucun fichier associé à cette soumission.</p> : <ul className="phase2-private-files">{selectedAssets.map((asset) => <li key={asset.path}><span><strong>{asset.name}</strong><small>{asset.mime} · {(asset.size / 1024 / 1024).toFixed(1)} MiB</small></span>{signedFiles[asset.path] && asset.mime === 'video/mp4' ? <video controls playsInline preload="metadata" src={signedFiles[asset.path]} aria-label={`Prévisualisation ${asset.name}`} onError={() => setFileError('Le lien R2 de prévisualisation a expiré ou le navigateur ne peut pas lire ce fichier. Renouvelez-le.')}/> : signedFiles[asset.path] ? <a href={signedFiles[asset.path]} target="_blank" rel="noreferrer">Ouvrir le fichier (lien temporaire)</a> : <button className="phase2-button phase2-button-secondary" type="button" disabled={fileBusy === asset.path} onClick={() => void createSignedFile(asset)}>{fileBusy === asset.path ? 'Création…' : asset.mime === 'video/mp4' ? 'Prévisualiser · lien privé 15 min' : 'Créer un lien privé · 60 s'}</button>}</li>)}</ul>}
       {fileError && <Notice error={fileError}/>}
       <h3>Métadonnées</h3><pre className="phase2-json">{jsonText(selected.metadata)}</pre>
-      <p>Les fichiers ne sont accessibles qu’avec un lien signé de courte durée après vérification Storage; aucun fichier n’est rendu public par l’approbation.</p>
+      <p>Les fichiers légers utilisent les liens Supabase Storage existants; les vidéos R2 ne sont prévisualisables que par un administrateur autorisé avant revue. Les URL sont temporaires et aucun objet n’est rendu public par l’approbation.</p>
     </section></div>}
   </AdminFrame>;
 }

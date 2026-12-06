@@ -112,7 +112,7 @@ const editContent = (kind: ContentKind, item: Course | Lesson | Resource | Video
   if (kind === 'videos') {
     const row = item as Video;
     return { ...form, system: row.education_system_id, classId: row.class_id, subject: row.subject_id, series: row.series_id ?? '',
-      chapter: row.chapter_id ?? '', url: row.external_url, thumbnail: row.thumbnail_url ?? '', duration: row.duration_seconds?.toString() ?? '' };
+      chapter: row.chapter_id ?? '', url: row.external_url ?? '', thumbnail: row.thumbnail_url ?? '', duration: row.duration_seconds?.toString() ?? '' };
   }
   const row = item as Resource;
   return { ...form, system: row.education_system_id, classId: row.class_id, subject: row.subject_id, series: row.series_id ?? '',

@@ -164,3 +164,28 @@ Audit préalable : `EDUSCHOLE_PARCOURS_AUDIT.md`. Ne pas reconstruire les foncti
 
 - [ ] Ajouter uniquement les migrations compatibles et additives nécessaires; ne pas supprimer données/tables, remplacer le modèle Auth, désactiver RLS, modifier des identifiants ou appliquer une migration à la base distante dans cette tâche. Préserver les fonctionnalités et autres espaces existants.
 - [ ] Harmoniser l’interface publique et les parcours parent/élève/enseignant/admin avec l’identité eduschole; vérifier les affichages mobiles et ordinateur. Exécuter lint, typecheck, tests et build; signaler précisément les scénarios live bloqués par l’absence de Supabase. Aucune publication, push GitHub ou déploiement Vercel sans nouvelle autorisation explicite.
+
+
+## Stockage et vidéos pédagogiques — autorisé en local le 6 décembre 2026
+
+L’audit initial et la recherche technique sont consignés dans `STOCKAGE_VIDEO_RECHERCHE.md`. Travailler uniquement dans le projet existant, préserver données, tables, routes, fonctions et références Storage; pas de migration Supabase distante, configuration de secrets, push ni déploiement avec l’autorisation actuelle.
+
+### Médias et stockage
+
+- [ ] Conserver Supabase pour Auth, PostgreSQL, métadonnées, exercices/résultats, RLS, ressources légères PDF/images et documents. Utiliser Cloudflare R2 pour les nouvelles vidéos volumineuses; ne pas migrer automatiquement les fichiers existants, et conserver leurs références et originaux.
+- [ ] Ajouter un envoi vidéo navigateur→R2 direct, résumable multipart, avec progression, annulation et nettoyage des multipart abandonnés; les fonctions Vercel ne transportent pas les corps vidéo. Les opérations de début, partie signée, complétion, abandon, lecture et suppression vérifient l’identité Supabase, le rôle actif, le propriétaire, l’état de soumission et les autorisations avant toute URL signée ou action. Aucun secret ne figure dans l’application frontend ou les logs.
+- [ ] Ajouter uniquement des métadonnées relationnelles additives pour rattacher médias et vidéos au curriculum existant (système, matière, classe, chapitre, leçon), propriétaire enseignant, format/MIME/codec, durée, taille, statut et chemin de stockage. Conserver le workflow de revue et publication admin; toute vidéo déjà soumise ou approuvée reste accessible comme auparavant.
+- [ ] Lire une vidéo R2 dans un lecteur HTML5 responsive avec Range, contrôles standard, reprise persistée par la progression Phase 3, et accès uniquement après validation côté serveur du profil et de la classe. Traiter les URL signées comme des jetons porteurs et ne pas promettre une impossibilité de copie.
+- [ ] Aucun transcodage, HLS, génération automatique de miniature ou qualités multiples sans service dédié, coûts documentés et confirmation utilisateur; la première version annonce clairement une seule source compatible. Les liens YouTube/Vimeo déjà publiés continuent à fonctionner.
+
+### Ressources PDF, images et exercices
+
+- [ ] Améliorer le parcours enseignant existant pour ajouter, consulter, éditer, remplacer et supprimer ses PDF/images/vidéos, lier aux leçons et curriculum et suivre statuts soumis/publié; chaque opération respecte propriétaire, permissions et revue admin. Utiliser Supabase Storage privé pour petits PDF/images et garder les métadonnées relationnelles.
+- [ ] Améliorer la consultation élève sur mobile et ordinateur : PDF intégré si pris en charge par le navigateur, image agrandissable, ressources téléchargeables uniquement selon autorisation, et contenu vidéo protégé par URL temporaire; états vides et erreurs fidèles.
+- [ ] Réutiliser le moteur Phase 4 existant pour les évaluations/questions/options/clés de réponses/tentatives/résultats/corrections; ne pas créer un second schéma d’exercices. Permettre à l’enseignant actif de créer/modifier des brouillons de questions dans son périmètre, garder les corrigés inaccessibles aux élèves avant le moment prévu, exiger une validation admin avant publication, conserver la notation et les résultats Phase 4.
+
+### Sécurité, migration et vérification
+
+- [ ] N’ajouter que des migrations additives, avec RLS et RPC autorisées par rôle, validations de type, taille et contenu de fichier; aucun accès à des vidéos non publiées ni aux élèves d’une autre classe, aucun rôle attribuable par le client. Ne jamais appliquer de migration sur une instance distante pendant cette étape.
+- [ ] Fournir la liste des variables serveur R2/Supabase et les réglages CORS à effectuer dans Cloudflare/Vercel, sans valeur de secret dans le dépôt. L’environnement local actuel n’a ni `.env` ni `.env.local`; signaler les scénarios live Auth/RLS/Storage non testés tant que les services ne sont pas configurés.
+- [ ] Tester localement build, TypeScript, lint, tests, validation de types/tailles, cycle multipart avec API mockée, progression/annulation, autorisations autorisée/refusée, lecteur HTTP Range/mock, PDF/images et responsive. Distinguer les tests locaux des tests sur le véritable site. Aucun déplacement ou effacement de ressource originale avant vérification complète.

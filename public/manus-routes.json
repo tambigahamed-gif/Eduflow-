@@ -97,6 +97,10 @@
       "title": "Espace enseignant"
     },
     {
+      "path": "/teacher/assessments",
+      "title": "Mes évaluations enseignant"
+    },
+    {
       "path": "/teacher/profile",
       "title": "Profil enseignant"
     },

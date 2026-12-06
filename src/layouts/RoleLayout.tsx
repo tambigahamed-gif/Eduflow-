@@ -92,6 +92,7 @@ export function TeacherLayout() {
     { to: '/teacher/contributions', label: 'Mes contributions', icon: BookOpen },
     { to: '/teacher/courses', label: 'Mes cours proposés', icon: GraduationCap },
     { to: '/teacher/learning-contributions', label: 'Leçons, vidéos et ressources', icon: FileText },
+    { to: '/teacher/assessments', label: 'Mes évaluations', icon: ClipboardCheck },
     { to: '/teacher/resources', label: 'Mes ressources', icon: BriefcaseBusiness },
     { to: '/teacher/statistics', label: 'Statistiques', icon: ShieldCheck },
     { to: '/teacher/settings', label: 'Paramètres', icon: Settings },

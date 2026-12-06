@@ -22,6 +22,7 @@ import { CurriculumAdminPage, LearningContentAdminPage } from '../features/admin
 import { TeacherLearningSubmissionsPage } from '../features/teachers/TeacherLearningSubmissions';
 import { StudentAssessmentsPage, StudentAssessmentAttemptPage } from '../features/assessments/StudentAssessments';
 import { AssessmentAdminPage } from '../features/assessments/AssessmentAdmin';
+import { TeacherAssessmentsPage } from '../features/assessments/TeacherAssessments';
 import { EduAIAssistantPage } from '../features/ai/EduAIAssistant';
 import { AccountSettingsPage } from '../features/settings/AccountSettingsPage';
 import { ConfigNotice } from '../components/ConfigNotice';
@@ -107,6 +108,7 @@ export function App() {
               <Route path="/teacher/courses" element={<TeacherCoursesPage />} />
               <Route path="/teacher/statistics" element={<TeacherStatisticsPage />} />
               <Route path="/teacher/learning-contributions" element={<TeacherLearningSubmissionsPage />} />
+              <Route path="/teacher/assessments" element={<TeacherAssessmentsPage />} />
             </Route>
           </Route>
           <Route element={<AccountGate required="admin" />}>
