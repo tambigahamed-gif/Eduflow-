@@ -1102,8 +1102,9 @@ a.learning-card:hover { transform: translateY(-2px); border-color: #bfd0f3; box-
   .student-app-shell.sidebar-collapsed .student-sidebar { width: 76px; padding: 20px 7px 14px; }
   .student-app-shell.sidebar-collapsed .student-main-column { margin-left: 76px; }
   .student-app-shell.sidebar-collapsed .sidebar-brand-row { justify-content: center; gap: 3px; padding-inline: 0; }
+  .student-app-shell.sidebar-collapsed .sidebar-brand-row .brand { width: 31px; min-width: 0; flex: 0 0 31px; }
   .student-app-shell.sidebar-collapsed .sidebar-brand-row .brand-logo { width: 31px; height: 31px; }
-  .student-app-shell.sidebar-collapsed .sidebar-collapse-toggle { width: 28px; height: 28px; }
+  .student-app-shell.sidebar-collapsed .sidebar-collapse-toggle { width: 28px; height: 28px; flex: 0 0 28px; }
   .student-app-shell.sidebar-collapsed .sidebar-context { justify-content: center; margin: 23px 0 16px; padding: 10px 4px; }
   .student-app-shell.sidebar-collapsed .sidebar-context > span:nth-child(2),
   .student-app-shell.sidebar-collapsed .sidebar-label { display: none; }
@@ -1121,8 +1122,9 @@ a.learning-card:hover { transform: translateY(-2px); border-color: #bfd0f3; box-
   .role-app-shell.sidebar-collapsed .role-sidebar { width: 76px; padding: 20px 7px 14px; }
   .role-app-shell.sidebar-collapsed .role-main-column { margin-left: 76px; }
   .role-app-shell.sidebar-collapsed .role-brand-row { justify-content: center; gap: 3px; padding-inline: 0; }
+  .role-app-shell.sidebar-collapsed .role-brand-row .brand { width: 31px; min-width: 0; flex: 0 0 31px; }
   .role-app-shell.sidebar-collapsed .role-brand-row .brand-logo { width: 31px; height: 31px; }
-  .role-app-shell.sidebar-collapsed .role-collapse-toggle { width: 28px; height: 28px; }
+  .role-app-shell.sidebar-collapsed .role-collapse-toggle { width: 28px; height: 28px; flex: 0 0 28px; }
   .role-app-shell.sidebar-collapsed .role-context { justify-content: center; margin: 20px 0 15px; padding: 8px 3px; }
   .role-app-shell.sidebar-collapsed .role-context > span { width: 31px; height: 31px; }
   .role-app-shell.sidebar-collapsed .role-context > div,
