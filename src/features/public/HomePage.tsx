@@ -1,11 +1,11 @@
-import { ArrowRight, BookOpenCheck, Check, ChevronRight, GraduationCap, Lightbulb, ShieldCheck, Sparkles, Users } from 'lucide-react';
+import { ArrowRight, BookOpenCheck, Check, ChevronRight, GraduationCap, Lightbulb, LogIn, ShieldCheck, Sparkles, Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { EDUSCHOLE_LOGO_SRC } from '../../components/Brand';
 
 const foundations = [
-  { icon: BookOpenCheck, title: 'Des cours qui prennent sens', text: 'Des leçons structurées pour comprendre les notions, pas seulement parcourir des documents.', state: 'En préparation' },
-  { icon: Lightbulb, title: 'Des explications à ton rythme', text: 'Un accompagnement pédagogique adapté à ton niveau et à tes objectifs.', state: 'EduAI · prévu' },
-  { icon: ShieldCheck, title: 'Un progrès suivi avec confiance', text: 'Un espace élève, un suivi familial après consentement et des candidatures enseignantes examinées.', state: 'Espaces par rôle' },
+  { icon: BookOpenCheck, title: 'Des cours qui prennent sens', text: 'Des leçons structurées pour comprendre les notions, pas seulement parcourir des documents.', state: 'Contenus à publier' },
+  { icon: Lightbulb, title: 'Des explications à ton rythme', text: 'Un accompagnement pédagogique adapté à ton niveau et à tes objectifs.', state: 'EduAI · non activé' },
+  { icon: ShieldCheck, title: 'Un progrès suivi avec confiance', text: 'Un espace élève, un suivi familial après accord et des candidatures enseignantes examinées.', state: 'Accès à valider' },
 ];
 
 const schoolStages = [
@@ -15,9 +15,9 @@ const schoolStages = [
 ];
 
 const homeFaq = [
-  { question: 'eduschole est-il déjà ouvert aux élèves ?', answer: 'Les fondations du site sont en cours. L’inscription dépend encore de la configuration Supabase; les cours et activités pédagogiques ne sont pas disponibles dans cette Phase 1.' },
-  { question: 'EduAI et les cours sont-ils déjà actifs ?', answer: 'Non. Les cours vérifiés et EduAI appartiennent à la vision du produit, mais ne sont pas encore proposés par cette version.' },
-  { question: 'Les parents et les enseignants ont-ils leur espace ?', answer: 'Oui. Les parents créent leur compte et ne consultent les informations d’un élève qu’après son acceptation. Les enseignants doivent déposer une candidature et attendre une validation administrative pour accéder à leur espace.' },
+  { question: 'Puis-je déjà ouvrir un compte ?', answer: 'Le code inclut l’inscription, l’espace élève et les espaces par rôle. Leur activation dépend d’un projet Supabase configuré et de migrations vérifiées; l’authentification en direct n’est pas validée dans cet environnement.' },
+  { question: 'Quels services pédagogiques sont disponibles ?', answer: 'Le catalogue, les ressources, les vidéos et une première partie des évaluations sont présents dans le code. Leur usage dépend de contenus publiés et d’un backend actif. EduAI et les paiements ne sont pas activés.' },
+  { question: 'Comment rejoindre comme parent ou enseignant ?', answer: 'L’inscription publique propose les comptes élève et parent. Le parent doit ensuite demander l’accès prévu et toute liaison à un élève dépend de son accord. Le rôle enseignant nécessite une candidature et une validation administrative.' },
   { question: 'Les tarifs Premium correspondent-ils à une offre en vente ?', answer: 'Non. Les montants affichés sont des propositions indicatives du cahier des charges. Aucun abonnement ni paiement n’est activé.' },
 ];
 
@@ -35,6 +35,7 @@ export function HomePage() {
             <div className="hero-actions">
               <Link className="button button-primary button-large" to="/register">Créer mon espace <ArrowRight size={17} /></Link>
               <Link className="text-link" to="/features">Découvrir eduschole <ChevronRight size={17} /></Link>
+              <Link className="text-link hero-login-link" to="/login"><LogIn size={16} /> J’ai déjà un compte</Link>
             </div>
             <div className="hero-assurance"><ShieldCheck size={17} /><span>Une plateforme conçue avec attention pour les élèves et leurs familles.</span></div>
           </div>
@@ -89,25 +90,25 @@ export function HomePage() {
         <p className="levels-disclaimer">Les classes affichées décrivent le référentiel de départ. Les programmes et contenus officiels ne seront publiés qu’après vérification de leurs sources.</p>
       </section>
 
-      <section className="family-section page-wrap">
+      <section className="family-section page-wrap" id="familles">
         <div className="family-art" aria-hidden="true">
           <div className="family-art-ring ring-one" /><div className="family-art-ring ring-two" />
           <div className="family-note family-note-one"><span><Users size={18} /></span><strong>Élèves</strong><small>Au cœur de l’expérience</small></div>
           <div className="family-note family-note-two"><span><ShieldCheck size={18} /></span><strong>Familles</strong><small>Avec l’accord de l’élève</small></div>
           <div className="family-center"><BookOpenCheck size={42} /><span>eduschole</span></div>
         </div>
-        <div className="family-copy"><span className="eyebrow">UN ENVIRONNEMENT, PLUSIEURS REGARDS</span><h2>L’élève avance.<br /><span>Son entourage l’accompagne.</span></h2><p>Les parents disposent d’un espace distinct et chaque liaison familiale dépend du consentement de l’élève. Les enseignants accèdent à leur espace après examen et validation administrative de leur candidature.</p><Link className="text-link" to="/about">Lire notre vision <ChevronRight size={17} /></Link></div>
+        <div className="family-copy"><span className="eyebrow">UN ENVIRONNEMENT, PLUSIEURS REGARDS</span><h2>L’élève avance.<br /><span>Son entourage l’accompagne.</span></h2><p>Quand les services sont configurés, les liens familiaux requièrent l’accord de l’élève. L’accès enseignant est accordé après examen administratif de la candidature.</p><div className="family-actions"><Link className="text-link" to="/about">Lire notre vision <ChevronRight size={17} /></Link><Link className="text-link" to="/register?intent=teacher">Candidater comme enseignant <ArrowRight size={16} /></Link></div></div>
       </section>
 
       <section className="home-pricing page-wrap section-pad">
         <div className="section-heading-row">
           <div><span className="eyebrow">TARIFS PROPOSÉS</span><h2>Un accès simple,<br /><span>pour avancer.</span></h2></div>
-          <p>Les montants ci-dessous viennent du cahier des charges. Ce sont des propositions indicatives : aucune offre Premium ni aucun paiement ne sont activés en Phase 1.</p>
+          <p>Les montants ci-dessous viennent du cahier des charges. Ce sont des propositions indicatives : aucune offre Premium ni aucun paiement ne sont activés.</p>
         </div>
         <div className="pricing-grid">
-          <article className="pricing-card"><span className="pricing-plan">FREE</span><h2>0 <small>FCFA</small></h2><p className="pricing-description">L’accès essentiel, envisagé comme gratuit.</p><ul><li>Inscription gratuite</li><li>Cours essentiels (à venir)</li><li>Exercices de base (à venir)</li><li>Progression de base (à venir)</li></ul><Link className="button button-outline button-wide" to="/register">Préparer mon espace <ArrowRight size={16} /></Link><small className="pricing-status">Inscription soumise à la configuration Supabase.</small></article>
-          <article className="pricing-card pricing-card-premium"><span className="pricing-badge">Proposition · non activée</span><span className="pricing-plan">PREMIUM MENSUEL</span><h2>1 500 <small>FCFA / mois</small></h2><p className="pricing-description">Prix indicatif, non commercialisé.</p><ul><li>EduAI élargi (prévu)</li><li>Ressources Premium (prévues)</li><li>Examens blancs (prévus)</li><li>Suivi détaillé (prévu)</li></ul><button className="button button-disabled button-wide" type="button" disabled>Non disponible en Phase 1</button><small className="pricing-status">Aucun paiement ni abonnement actif.</small></article>
-          <article className="pricing-card"><span className="pricing-plan">PREMIUM ANNUEL</span><h2>15 000 <small>FCFA / an</small></h2><p className="pricing-description">Proposition indicative, à confirmer.</p><ul><li>Offre à configurer ultérieurement</li><li>Suivi parental essentiel prévu gratuit</li><li>Contribution enseignante prévue gratuite</li></ul><button className="button button-disabled button-wide" type="button" disabled>Non disponible en Phase 1</button><small className="pricing-status">Prix à valider avant toute mise en vente.</small></article>
+          <article className="pricing-card"><span className="pricing-plan">FREE · PROPOSITION</span><h2>0 <small>FCFA</small></h2><p className="pricing-description">L’accès essentiel, envisagé comme gratuit.</p><ul><li>Comptes élève et parent (après activation)</li><li>Contenus publiés selon le parcours</li><li>Évaluations selon le service configuré</li><li>Progression issue des usages enregistrés</li></ul><Link className="button button-outline button-wide" to="/register">Créer un compte <ArrowRight size={16} /></Link><small className="pricing-status">Inscription soumise à la configuration Supabase.</small></article>
+          <article className="pricing-card pricing-card-premium"><span className="pricing-badge">Proposition · non activée</span><span className="pricing-plan">PREMIUM MENSUEL</span><h2>1 500 <small>FCFA / mois</small></h2><p className="pricing-description">Prix indicatif, non commercialisé.</p><ul><li>EduAI élargi (prévu)</li><li>Ressources Premium (prévues)</li><li>Examens blancs (prévus)</li><li>Suivi détaillé (prévu)</li></ul><button className="button button-disabled button-wide" type="button" disabled>Non disponible</button><small className="pricing-status">Aucun paiement ni abonnement actif.</small></article>
+          <article className="pricing-card"><span className="pricing-plan">PREMIUM ANNUEL</span><h2>15 000 <small>FCFA / an</small></h2><p className="pricing-description">Proposition indicative, à confirmer.</p><ul><li>Offre à configurer ultérieurement</li><li>Suivi parental essentiel prévu gratuit</li><li>Contribution enseignante prévue gratuite</li></ul><button className="button button-disabled button-wide" type="button" disabled>Non disponible</button><small className="pricing-status">Prix à valider avant toute mise en vente.</small></article>
         </div>
         <p className="levels-disclaimer">Les prix et offres devront être validés et configurés avant tout lancement commercial.</p>
       </section>
@@ -129,7 +130,7 @@ export function HomePage() {
           <h2>Prêt à faire de la place<br />à la compréhension ?</h2>
           <p>Crée ton compte étudiant pour préparer ton espace eduschole.</p>
           <Link className="button button-yellow button-large" to="/register">Commencer mon inscription <ArrowRight size={17} /></Link>
-          <div className="final-cta-checks"><span><Check size={15} /> Inscription gratuite</span><span><Check size={15} /> Compte étudiant privé</span></div>
+          <div className="final-cta-checks"><span><Check size={15} /> Inscription gratuite</span><span><Check size={15} /> Compte élève ou parent</span></div>
         </div>
       </section>
     </>

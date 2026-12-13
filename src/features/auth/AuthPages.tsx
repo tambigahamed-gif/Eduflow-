@@ -25,8 +25,8 @@ function AuthFrame({ title, description, children, compact = false }: { title: s
   return (
     <section className={`auth-page${compact ? ' auth-page-compact' : ''}`}>
       <div className="auth-aside">
-        <div className="auth-aside-orb auth-aside-orb-one" />
-        <div className="auth-aside-orb auth-aside-orb-two" />
+        <div className="auth-aside-orb auth-aside-orb-one" aria-hidden="true" />
+        <div className="auth-aside-orb auth-aside-orb-two" aria-hidden="true" />
         <div className="auth-aside-content">
           <span className="auth-aside-icon"><ShieldCheck size={25} /></span>
           <span className="eyebrow eyebrow-light">TON ESPACE EDUSCHOLE</span>
@@ -173,6 +173,8 @@ export function LoginPage() {
 }
 
 export function RegisterPage() {
+  const location = useLocation();
+  const teacherIntent = new URLSearchParams(location.search).get('intent') === 'teacher';
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [accountType, setAccountType] = useState<'student' | 'parent'>('student');
@@ -204,6 +206,7 @@ export function RegisterPage() {
     }
     if (!supabase) return;
     setState('busy');
+    const nextPath = teacherIntent ? '/access-request' : accountType === 'parent' ? '/parent/dashboard' : '/onboarding';
     const { data, error } = await supabase.auth.signUp({
       email: normalizeEmail(email),
       password,
@@ -214,7 +217,7 @@ export function RegisterPage() {
           requested_public_role: accountType,
           ...(accountType === 'parent' ? { phone: phone.trim() } : {}),
         },
-        emailRedirectTo: `${window.location.origin}/auth/callback?next=${accountType === 'parent' ? '/parent/dashboard' : '/onboarding'}`,
+        emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}`,
       },
     });
     if (error) {
@@ -224,7 +227,7 @@ export function RegisterPage() {
     }
     setState('success');
     if (data.session) {
-      navigate(accountType === 'parent' ? '/parent/dashboard' : '/onboarding', { replace: true });
+      navigate(nextPath, { replace: true });
       return;
     }
     setSuccessMessage('Compte créé. Consulte ta boîte de réception et confirme ton adresse email pour poursuivre.');
@@ -252,6 +255,14 @@ export function RegisterPage() {
         </button>
         <p className="form-small-note">L’inscription crée uniquement un compte élève ou parent. Les rôles enseignant et administrateur ne peuvent pas être choisis ici. {accountType === 'parent' && 'La liaison à un élève exige ensuite son accord.'}</p>
       </form>
+      <aside className="teacher-path-card" aria-labelledby="teacher-path-title">
+        <strong id="teacher-path-title">Tu enseignes ?</strong>
+        <p>Le rôle enseignant n’est jamais attribué à l’inscription. Crée un compte élève ou parent, puis dépose une candidature examinée par l’administration.</p>
+        <div className="teacher-path-actions">
+          <Link to="/register?intent=teacher">Créer un compte puis candidater <ArrowRight size={15} /></Link>
+          <Link to="/access-request">J’ai déjà un compte</Link>
+        </div>
+      </aside>
       <p className="auth-switch">Tu as déjà un compte ? <Link to="/login">Se connecter</Link></p>
     </AuthFrame>
   );
