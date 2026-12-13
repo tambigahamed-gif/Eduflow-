@@ -9,15 +9,48 @@ const foundations = [
 ];
 
 const schoolStages = [
-  { title: 'Primaire', label: 'CP1 à CM2', number: '01', className: 'stage-primary' },
-  { title: 'Collège', label: '6e à 3e', number: '02', className: 'stage-middle' },
-  { title: 'Lycée', label: '2nde à Terminale', number: '03', className: 'stage-secondary' },
+  { title: 'Primaire', label: 'CP1 · CP2 · CE1 · CE2 · CM1 · CM2', detail: 'Matières configurables selon le système éducatif', number: '01', className: 'stage-primary' },
+  { title: 'Collège', label: '6e · 5e · 4e · 3e', detail: 'Matières configurables selon le système éducatif', number: '02', className: 'stage-middle' },
+  { title: 'Lycée', label: '2nde · 1re · Terminale', detail: 'Séries configurables : A, C, D et autres', number: '03', className: 'stage-secondary' },
+];
+
+const audiencePaths = [
+  {
+    icon: GraduationCap,
+    role: 'POUR LES ÉLÈVES',
+    title: 'Construire son parcours',
+    description: 'Le profil scolaire sert à orienter l’élève vers les contenus publiés pour sa classe.',
+    details: ['Choisir son système éducatif, son niveau et sa classe.', 'Préciser une série lorsque le parcours le demande.', 'Retrouver leçons, ressources et progression selon les services activés.'],
+    action: 'Ouvrir l’inscription',
+    href: '/register',
+  },
+  {
+    icon: Users,
+    role: 'POUR LES PARENTS',
+    title: 'Accompagner avec son accord',
+    description: 'Le parent possède son propre compte. Les informations de l’enfant restent privées tant que celui-ci n’a pas accepté le lien.',
+    details: ['Choisir « Parent » dans le formulaire d’inscription.', 'Demander la liaison avec le compte de l’enfant.', 'Consulter les informations disponibles après confirmation.'],
+    action: 'Créer un compte',
+    href: '/register',
+  },
+  {
+    icon: ShieldCheck,
+    role: 'POUR LES ENSEIGNANTS',
+    title: 'Contribuer après validation',
+    description: 'Une demande d’accès ne donne pas automatiquement le rôle enseignant. L’administration examine la candidature avant d’activer les droits.',
+    details: ['Créer un compte élève ou parent si aucun compte n’existe.', 'Déposer une demande d’accès enseignant.', 'Les contenus proposés restent soumis à validation avant publication.'],
+    action: 'Découvrir la démarche',
+    href: '/register?intent=teacher',
+    secondaryAction: 'J’ai déjà un compte',
+    secondaryHref: '/access-request',
+  },
 ];
 
 const homeFaq = [
   { question: 'Puis-je déjà ouvrir un compte ?', answer: 'Le code inclut l’inscription, l’espace élève et les espaces par rôle. Leur activation dépend d’un projet Supabase configuré et de migrations vérifiées; l’authentification en direct n’est pas validée dans cet environnement.' },
   { question: 'Quels services pédagogiques sont disponibles ?', answer: 'Le catalogue, les ressources, les vidéos et une première partie des évaluations sont présents dans le code. Leur usage dépend de contenus publiés et d’un backend actif. EduAI et les paiements ne sont pas activés.' },
   { question: 'Comment rejoindre comme parent ou enseignant ?', answer: 'L’inscription publique propose les comptes élève et parent. Le parent doit ensuite demander l’accès prévu et toute liaison à un élève dépend de son accord. Le rôle enseignant nécessite une candidature et une validation administrative.' },
+  { question: 'Quelles classes sont prévues ?', answer: 'Le référentiel de départ couvre le primaire (CP1, CP2, CE1, CE2, CM1, CM2), le collège (6e, 5e, 4e, 3e) et le lycée (2nde, 1re, Terminale). Les séries, dont A, C, D et d’autres, sont configurables lorsque le système éducatif les utilise. Les contenus ne sont pas présentés comme officiels sans vérification de leurs sources.' },
   { question: 'Les tarifs Premium correspondent-ils à une offre en vente ?', answer: 'Non. Les montants affichés sont des propositions indicatives du cahier des charges. Aucun abonnement ni paiement n’est activé.' },
 ];
 
@@ -84,10 +117,32 @@ export function HomePage() {
         <div className="section-heading-centered"><span className="eyebrow">POUR CHAQUE ÉTAPE DU PARCOURS</span><h2>Grandir, apprendre,<br /><span>progresser.</span></h2><p>Une structure scolaire flexible pour accompagner différents niveaux et systèmes éducatifs.</p></div>
         <div className="stage-cards">
           {schoolStages.map((stage) => <article className={`stage-card ${stage.className}`} key={stage.title}>
-            <span className="stage-number">{stage.number}</span><span className="stage-icon"><GraduationCap size={23} /></span><h3>{stage.title}</h3><p>{stage.label}</p><span className="stage-status">Référentiel initial configuré</span>
+            <span className="stage-number">{stage.number}</span><span className="stage-icon"><GraduationCap size={23} /></span><h3>{stage.title}</h3><p>{stage.label}</p><small className="stage-detail">{stage.detail}</small><span className="stage-status">Référentiel initial configurable</span>
           </article>)}
         </div>
         <p className="levels-disclaimer">Les classes affichées décrivent le référentiel de départ. Les programmes et contenus officiels ne seront publiés qu’après vérification de leurs sources.</p>
+      </section>
+
+      <section className="audience-section page-wrap section-pad" aria-labelledby="audience-heading">
+        <div className="section-heading-row">
+          <div><span className="eyebrow">DES REPÈRES POUR CHACUN</span><h2 id="audience-heading">Un parcours pour<br /><span>chaque profil.</span></h2></div>
+          <p>Les espaces ont des rôles distincts. Les accès et les contenus dépendent de la configuration des services, des autorisations et des ressources publiées.</p>
+        </div>
+        <div className="audience-cards">
+          {audiencePaths.map(({ icon: Icon, role, title, description, details, action, href, secondaryAction, secondaryHref }) => (
+            <article className="audience-card" key={role}>
+              <div className="audience-card-top"><span className="audience-icon"><Icon size={21} aria-hidden="true" /></span><span className="audience-role">{role}</span></div>
+              <h3>{title}</h3>
+              <p>{description}</p>
+              <ul>{details.map((detail) => <li key={detail}>{detail}</li>)}</ul>
+              <div className="audience-card-actions">
+                <Link className="button button-outline button-small" to={href}>{action}<ArrowRight size={15} /></Link>
+                {secondaryAction && secondaryHref && <Link className="audience-secondary-link" to={secondaryHref}>{secondaryAction}</Link>}
+              </div>
+            </article>
+          ))}
+        </div>
+        <p className="audience-disclaimer">L’inscription ne permet pas de choisir un rôle enseignant ou administrateur. Les tarifs affichés plus bas sont indicatifs et aucun paiement n’est activé.</p>
       </section>
 
       <section className="family-section page-wrap" id="familles">

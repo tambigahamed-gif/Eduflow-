@@ -81,9 +81,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .hero-copy, .hero-visual, .hero-bottom-line, .section-heading-row, .family-art, .family-copy, .final-cta { animation: home-rise .55s cubic-bezier(.2,.7,.25,1) both; }
 .hero-visual { animation-delay: .08s; }
 .hero-bottom-line { animation-delay: .14s; }
-.foundation-card, .stage-card, .pricing-card, .faq-item { animation: home-rise .45s cubic-bezier(.2,.7,.25,1) both; }
-.foundation-card:nth-child(2), .stage-card:nth-child(2), .pricing-card:nth-child(2) { animation-delay: .07s; }
-.foundation-card:nth-child(3), .stage-card:nth-child(3), .pricing-card:nth-child(3) { animation-delay: .14s; }
+.foundation-card, .stage-card, .pricing-card, .faq-item, .audience-card { animation: home-rise .45s cubic-bezier(.2,.7,.25,1) both; }
+.foundation-card:nth-child(2), .stage-card:nth-child(2), .pricing-card:nth-child(2), .audience-card:nth-child(2) { animation-delay: .07s; }
+.foundation-card:nth-child(3), .stage-card:nth-child(3), .pricing-card:nth-child(3), .audience-card:nth-child(3) { animation-delay: .14s; }
 .hero-login-link { font-size: 12px; }
 .family-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 13px 21px; }
 .family-actions .text-link { margin: 0; }
@@ -166,8 +166,27 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .stage-secondary .stage-icon { color: var(--green); background: #dff7e6; }
 .stage-card h3 { margin: 20px 0 4px; font-size: 21px; letter-spacing: -.035em; }
 .stage-card p { margin: 0; color: #6e7b95; font-size: 13px; }
+.stage-detail { display: block; margin-top: 8px; color: #78839a; font-size: 10px; line-height: 1.5; }
 .stage-status { display: inline-flex; margin-top: 19px; padding: 6px 9px; border-radius: 99px; color: #65718a; background: rgba(255,255,255,.75); font-size: 9px; font-weight: 700; }
 .levels-disclaimer { margin: 18px 0 0; color: #8791a4; font-size: 11px; text-align: center; }
+.audience-section { padding-block: 84px 90px; }
+.audience-cards { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 17px; }
+.audience-card { display: flex; flex-direction: column; min-height: 390px; padding: 22px; border: 1px solid #e5eaf1; border-radius: 19px; background: linear-gradient(150deg,#fff,#f9fbff); box-shadow: 0 12px 35px rgba(23,37,84,.035); }
+.audience-card-top { display: flex; align-items: center; gap: 10px; }
+.audience-icon { width: 42px; height: 42px; display: grid; place-items: center; flex: 0 0 auto; border-radius: 13px; color: var(--blue); background: #eff6ff; }
+.audience-card:nth-child(2) .audience-icon { color: #a57200; background: #fff8df; }
+.audience-card:nth-child(3) .audience-icon { color: #15803d; background: #effcf3; }
+.audience-role { color: #718099; font-size: 9px; font-weight: 800; letter-spacing: .11em; }
+.audience-card h3 { margin: 18px 0 8px; color: var(--navy); font-size: 19px; line-height: 1.3; letter-spacing: -.025em; }
+.audience-card > p { margin: 0; color: #6f7b94; font-size: 12px; line-height: 1.7; }
+.audience-card ul { display: grid; gap: 9px; margin: 17px 0 22px; padding: 0; list-style: none; }
+.audience-card li { position: relative; padding-left: 17px; color: #53617c; font-size: 11px; line-height: 1.55; }
+.audience-card li::before { position: absolute; top: .5em; left: 1px; width: 7px; height: 7px; border-radius: 50%; background: var(--orange); content: ""; }
+.audience-card-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; margin-top: auto; }
+.audience-card-actions .button { min-height: 40px; white-space: normal; text-align: left; }
+.audience-secondary-link { color: var(--blue); font-size: 11px; font-weight: 700; }
+.audience-secondary-link:hover { text-decoration: underline; }
+.audience-disclaimer { margin: 19px 0 0; color: #8791a4; font-size: 10px; line-height: 1.6; text-align: center; }
 .family-section { display: grid; grid-template-columns: .95fr 1.05fr; align-items: center; gap: 75px; padding-block: 25px 110px; }
 .family-art { position: relative; min-height: 350px; display: grid; place-items: center; border-radius: 24px; background: radial-gradient(circle at 50% 50%,#eaf2ff 0, #f7f9fe 51%,#fff 75%); }
 .family-art-ring { position: absolute; border: 1px solid rgba(37,99,235,.12); border-radius: 50%; }
@@ -505,6 +524,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .stage-card { min-height: 198px; padding: 18px; }
   .stage-card h3 { font-size: 18px; }
   .stage-status { font-size: 8px; }
+  .audience-cards { grid-template-columns: 1fr; }
+  .audience-card { min-height: unset; padding: 22px; }
   .family-section { grid-template-columns: 1fr; gap: 28px; padding-block: 16px 80px; }
   .family-art { min-height: 315px; }
   .family-copy { max-width: 600px; }
@@ -578,6 +599,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .stage-card h3 { margin-top: 14px; }
   .stage-status { margin-top: 12px; }
   .levels-disclaimer { font-size: 9px; line-height: 1.5; }
+  .audience-section { padding-block: 60px; }
+  .audience-card { padding: 19px; }
   .family-section { gap: 16px; padding-bottom: 68px; }
   .family-art { min-height: 270px; }
   .ring-one { width: 225px; height: 225px; }
