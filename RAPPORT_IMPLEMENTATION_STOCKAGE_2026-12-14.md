@@ -30,4 +30,4 @@ Vite signale toujours un chunk JavaScript minifié supérieur à 500 kB (environ
 
 ## Publication GitHub
 
-Le dépôt GitHub historique `tambigahamed-gif/Eduflow-` a été identifié en lecture seule; sa branche `main` était à `09cb79cecf009f8aa514222cc5f854c792b998df`, identique au HEAD local de départ au moment de la vérification. Le remote `origin` local pointe toujours vers le dépôt de projet Manus et n’a pas été modifié. Le rapport n’affirme pas qu’un push est réalisé; l’état final de commit/push doit être confirmé après les opérations Git éventuelles.
+Le dépôt GitHub `tambigahamed-gif/Eduflow-` a été vérifié avant l’envoi : `main` était au commit de départ `09cb79cecf009f8aa514222cc5f854c792b998df`. Après validation des contrôles, le commit d’implémentation `c8c2111a21b00eb2ec3db0e73f07b1bfccbe3a1c` a été poussé avec succès vers `main`. Le remote `origin` local continue de pointer vers le dépôt de projet Manus et n’a pas été modifié. Aucun déploiement ni migration distante n’a été effectué.
