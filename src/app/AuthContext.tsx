@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { Session } from '@supabase/supabase-js';
 import type { AppRole } from '../types/database';
 import { hasSupabaseConfig, supabase } from '../lib/supabase';
+import { clearOfflinePdfs } from '../features/learning/offlinePdfStore';
 
 export type UserProfile = {
   first_name: string;
@@ -51,6 +52,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [sessionError, setSessionError] = useState<string | null>(null);
   const [accountSnapshot, setAccountSnapshot] = useState<AccountSnapshot | null>(null);
   const accountRequestId = useRef(0);
+  const previousUserId = useRef<string | null>(null);
   const userId = session?.user.id ?? null;
   const snapshotIsCurrent = Boolean(userId && accountSnapshot?.userId === userId);
   const profile = snapshotIsCurrent ? accountSnapshot?.profile ?? null : null;
@@ -114,6 +116,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       accountRequestId.current += 1;
       setSessionError(error ? 'La session ne peut pas être vérifiée pour le moment.' : null);
       setSession(data.session);
+      if (previousUserId.current && previousUserId.current !== data.session?.user.id) void clearOfflinePdfs(previousUserId.current).catch(() => undefined);
+      previousUserId.current = data.session?.user.id ?? null;
       setLoading(false);
       if (data.session) scheduleAccountLoad(data.session.user.id);
     }).catch(() => {
@@ -127,6 +131,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       accountRequestId.current += 1;
       setSessionError(null);
       setSession(nextSession);
+      if (previousUserId.current && previousUserId.current !== nextSession?.user.id) void clearOfflinePdfs(previousUserId.current).catch(() => undefined);
+      previousUserId.current = nextSession?.user.id ?? null;
       setLoading(false);
       if (nextSession) scheduleAccountLoad(nextSession.user.id);
     });
