@@ -1,4 +1,5 @@
 type UploadStart = { sessionId: string; partSize: number };
+type ResumeResult = { exists: false; completed?: false } | { exists: false; completed: true; fileId: string; objectKey: string; fileName: string; mimeType: string; fileSize: number } | { exists: true; sessionId: string; partSize: number; parts: Array<{ PartNumber: number; ETag: string; Size: number }> };
 type UploadedFile = { uploaded: true; fileId: string; objectKey: string; fileName: string; mimeType: string; fileSize: number };
 type PartReceipt = { PartNumber: number; ETag: string };
 const API = '/api/learning-media';
@@ -44,14 +45,21 @@ export async function uploadR2Video(
   signal: AbortSignal,
   onProgress: (loadedBytes: number, totalBytes: number) => void,
 ): Promise<UploadedFile> {
-  const start = await api<UploadStart>(token, { action: 'begin', submissionId, fileName: file.name, mimeType: file.type, fileSize: file.size }, signal);
+  const metadata = { submissionId, fileName: file.name, mimeType: file.type, fileSize: file.size, fileLastModified: file.lastModified };
+  const resumed = await api<ResumeResult>(token, { action: 'resume', ...metadata }, signal);
+  if (!resumed.exists && resumed.completed) return { uploaded: true, fileId: resumed.fileId, objectKey: resumed.objectKey, fileName: resumed.fileName, mimeType: resumed.mimeType, fileSize: resumed.fileSize };
+  const start: UploadStart = resumed.exists ? resumed : await api<UploadStart>(token, { action: 'begin', ...metadata }, signal);
   const count = Math.ceil(file.size / start.partSize);
-  const receipts: PartReceipt[] = [];
+  const receipts: PartReceipt[] = resumed.exists ? resumed.parts.filter((p) => p.PartNumber && p.ETag).map((p) => ({ PartNumber: p.PartNumber, ETag: p.ETag.replaceAll('"', '') })) : [];
+  const completed = new Set(receipts.map((part) => part.PartNumber));
   const loadedByPart = new Map<number, number>();
   const report = () => onProgress([...loadedByPart.values()].reduce((sum, value) => sum + value, 0), file.size);
+  for (const part of resumed.exists ? resumed.parts : []) if (part.PartNumber && part.Size) loadedByPart.set(part.PartNumber, part.Size);
+  report();
   try {
     for (let first = 1; first <= count; first += 3) {
-      const batch = Array.from({ length: Math.min(3, count - first + 1) }, (_, offset) => first + offset);
+      const batch = Array.from({ length: Math.min(3, count - first + 1) }, (_, offset) => first + offset).filter((partNumber) => !completed.has(partNumber));
+      if (!batch.length) continue;
       const results = await Promise.all(batch.map(async (partNumber) => {
         const startByte = (partNumber - 1) * start.partSize;
         const blob = file.slice(startByte, Math.min(file.size, startByte + start.partSize));
@@ -72,10 +80,11 @@ export async function uploadR2Video(
         throw lastError;
       }));
       receipts.push(...results);
+      for (const part of results) completed.add(part.PartNumber);
     }
     return await api<UploadedFile>(token, { action: 'complete', sessionId: start.sessionId, parts: receipts }, signal);
   } catch (error) {
-    try { await api(token, { action: 'abort', sessionId: start.sessionId }); } catch { /* Preserve the original upload error; the R2 lifecycle rule cleans abandoned multipart data. */ }
+    if (signal.aborted) { try { await api(token, { action: 'abort', sessionId: start.sessionId }); } catch { /* Keep the cancellation error; expired sessions are cleaned up server-side. */ } }
     throw error;
   }
 }

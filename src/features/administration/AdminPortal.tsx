@@ -55,11 +55,76 @@ function useLoad<T>(loader: () => Promise<T>, queryKey: string) {
 function rpcError(error: { message: string } | null) { if (error) throw new Error(error.message); }
 function TableWrap({ children }: { children: ReactNode }) { return <div className="phase2-table-wrap"><table className="phase2-table">{children}</table></div>; }
 
+type StorageMetrics = { source: string; observedAt: string; returnedRows: number; totalRows: number; truncatedAtLimit: boolean; counts: { all: number; uploading: number; uploaded: number; approved: number; archived: number }; metadataBytes: number; linkedRows: number; physicalBucketMeasured: false };
+type CleanupPreview = { dryRun: boolean; candidates: number; limit: number; effects: string };
+type OrphanPreview = { dryRun: boolean; candidates: number; candidateBytes: number; scanned: number; listingTruncated: boolean; referencesTruncated: boolean; ageThresholdDays: number; deletionLimit: number };
+function formatBytes(value: number) { if (!Number.isFinite(value) || value < 0) return '—'; if (value < 1024) return `${value} octets`; const units = ['Kio', 'Mio', 'Gio', 'Tio']; let amount = value; let index = -1; do { amount /= 1024; index += 1; } while (amount >= 1024 && index < units.length - 1); return `${amount.toFixed(1)} ${units[index]}`; }
+function StorageOperations() {
+  const access = useAdminAccess();
+  const [metrics, setMetrics] = useState<StorageMetrics | null>(null); const [loading, setLoading] = useState(false); const [error, setError] = useState(''); const [preview, setPreview] = useState<CleanupPreview | null>(null); const [orphanPreview, setOrphanPreview] = useState<OrphanPreview | null>(null); const [confirmation, setConfirmation] = useState(''); const [orphanConfirmation, setOrphanConfirmation] = useState(''); const [result, setResult] = useState('');
+  const request = useCallback(async (action: 'storageMetrics' | 'cleanupExpired' | 'cleanupOrphanObjects', confirmationValue?: string) => {
+    if (!supabase) throw new Error('Supabase n’est pas configuré.');
+    const { data, error: sessionError } = await supabase.auth.getSession(); rpcError(sessionError);
+    const token = data.session?.access_token; if (!token) throw new Error('Session administrateur requise.');
+    const response = await fetch('/api/learning-media', { method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, body: JSON.stringify({ action, ...(confirmationValue ? { confirmation: confirmationValue } : {}) }) });
+    const payload = await response.json() as StorageMetrics & CleanupPreview & OrphanPreview & { error?: string; cleaned?: number; failed?: number; deleted?: number; deletedBytes?: number };
+    if (!response.ok) throw new Error(payload.error || `Erreur du service (${response.status}).`);
+    return payload;
+  }, []);
+  const reload = useCallback(async () => {
+    if (!access.allowed) return;
+    setLoading(true); setError('');
+    try { const [m, c] = await Promise.all([request('storageMetrics'), request('cleanupExpired')]); setMetrics(m); setPreview(c); }
+    catch (cause) { setError(cause instanceof Error ? cause.message : 'Indicateurs de stockage indisponibles.'); }
+    finally { setLoading(false); }
+  }, [access.allowed, request]);
+  useEffect(() => { const timer = window.setTimeout(() => { void reload(); }, 0); return () => window.clearTimeout(timer); }, [reload]);
+  async function cleanExpired() {
+    if (confirmation !== 'NETTOYER_LES_SESSIONS_EXPIREES' || !preview?.candidates) return;
+    setLoading(true); setError(''); setResult('');
+    try { const outcome = await request('cleanupExpired', confirmation); setResult(`${outcome.cleaned ?? 0} session(s) multipart interrompue(s); ${outcome.failed ?? 0} échec(s). Aucun objet finalisé n’a été supprimé.`); setConfirmation(''); await reload(); }
+    catch (cause) { setError(cause instanceof Error ? cause.message : 'Le nettoyage a échoué.'); }
+    finally { setLoading(false); }
+  }
+  async function inspectOrphans() {
+    setLoading(true); setError('');
+    try { setOrphanPreview(await request('cleanupOrphanObjects')); }
+    catch (cause) { setError(cause instanceof Error ? cause.message : 'La simulation d’objets orphelins a échoué.'); }
+    finally { setLoading(false); }
+  }
+  async function deleteOrphans() {
+    if (orphanConfirmation !== 'SUPPRIMER_LES_OBJETS_VIDEO_ORPHELINS' || !orphanPreview?.candidates || orphanPreview.listingTruncated || orphanPreview.referencesTruncated) return;
+    setLoading(true); setError(''); setResult('');
+    try { const outcome = await request('cleanupOrphanObjects', orphanConfirmation); setResult(`${outcome.deleted ?? 0} objet(s) vidéo ancien(s) supprimé(s) après nouvelle vérification (${formatBytes(outcome.deletedBytes ?? 0)}).`); setOrphanConfirmation(''); await inspectOrphans(); }
+    catch (cause) { setError(cause instanceof Error ? cause.message : 'La suppression des objets orphelins a échoué.'); }
+    finally { setLoading(false); }
+  }
+  return <section className="phase2-stat-card" style={{ marginTop: 20 }} aria-labelledby="admin-storage-title">
+    <h2 id="admin-storage-title">Stockage vidéo · indicateurs et entretien</h2>
+    {error && <Notice error={error} retry={() => void reload()}/>}
+    {loading && !metrics ? <Busy/> : metrics ? <>
+      <p><strong>{formatBytes(metrics.metadataBytes)}</strong> · somme des tailles déclarées pour les fichiers téléversés/approuvés, issue des métadonnées applicatives (pas une mesure du bucket R2).</p>
+      <p>{metrics.totalRows} référence(s) vidéo SQL au total. Sur {metrics.returnedRows} ligne(s) analysée(s) : {metrics.counts.uploading} en cours · {metrics.counts.uploaded} téléversée(s) · {metrics.counts.approved} approuvée(s) · {metrics.counts.archived} archivée(s) · {metrics.linkedRows} liée(s) au catalogue.</p>
+      <p>Relevé du {dateText(metrics.observedAt)} · plafond de lecture : 10 000 références{metrics.truncatedAtLimit ? ' (les compteurs de statut sont partiels)' : ''}. Ce n’est pas le volume physique du bucket; les objets orphelins ne sont pas inclus dans ce panneau.</p>
+    </> : !loading && <p>Indicateurs indisponibles. Vérifie les secrets serveur Supabase/R2 et l’API configurée.</p>}
+    <hr/><h3>Sessions multipart expirées</h3>
+    <p>{preview ? `${preview.candidates} candidate(s) détectée(s), maximum ${preview.limit}. ${preview.effects}` : 'Aucun aperçu disponible.'}</p>
+    <button className="phase2-button phase2-button-secondary" type="button" disabled={loading} onClick={() => void reload()}>Actualiser l’aperçu</button>
+    {preview?.candidates ? <div><label>Pour confirmer, saisir <code>NETTOYER_LES_SESSIONS_EXPIREES</code><input value={confirmation} onChange={(event) => setConfirmation(event.target.value)} autoComplete="off"/></label><button className="phase2-button" type="button" disabled={loading || confirmation !== 'NETTOYER_LES_SESSIONS_EXPIREES'} onClick={() => void cleanExpired()}>Interrompre les sessions expirées</button></div> : null}
+    <hr/><h3>Objets vidéo R2 anciens sans référence · simulation manuelle</h3>
+    <p>Recherche uniquement sous <code>videos/</code>, objets de plus de 7 jours, comparaison aux références SQL; maximum 5 000 objets listés et 100 suppressions par confirmation. Les objets hors de cette portée ne sont jamais inclus.</p>
+    <button className="phase2-button phase2-button-secondary" type="button" disabled={loading} onClick={() => void inspectOrphans()}>Simuler l’inventaire R2</button>
+    {orphanPreview && <p role="status">Simulation : {orphanPreview.candidates} candidat(s) ({formatBytes(orphanPreview.candidateBytes)}) parmi {orphanPreview.scanned} objet(s) inspecté(s). {orphanPreview.listingTruncated || orphanPreview.referencesTruncated ? 'Inventaire tronqué : suppression désactivée.' : 'Aucun objet n’a encore été supprimé.'}</p>}
+    {orphanPreview?.candidates && !orphanPreview.listingTruncated && !orphanPreview.referencesTruncated && <div><label>Pour supprimer, saisir <code>SUPPRIMER_LES_OBJETS_VIDEO_ORPHELINS</code><input value={orphanConfirmation} onChange={(event) => setOrphanConfirmation(event.target.value)} autoComplete="off"/></label><button className="phase2-button" type="button" disabled={loading || orphanConfirmation !== 'SUPPRIMER_LES_OBJETS_VIDEO_ORPHELINS'} onClick={() => void deleteOrphans()}>Supprimer jusqu’à 100 objets orphelins</button></div>}
+    {result && <p role="status">{result}</p>}
+  </section>;
+}
+
 export function AdminDashboard() {
   const state = useLoad(async () => { const { data, error } = await supabase!.rpc('phase2_admin_summary', {}); rpcError(error); return data as AdminSummary; }, 'admin-summary');
   return <AdminFrame title="Vue d’ensemble" description="Indicateurs réels de la plateforme.">{state.loading ? <Busy/> : state.error ? <Notice error={state.error} retry={state.reload}/> : !state.data ? <Empty/> : <section className="phase2-stat-grid" aria-label="Indicateurs">
     {[['Élèves', state.data.students], ['Parents', state.data.parents], ['Enseignants', state.data.teachers], ['Candidatures en attente', state.data.pending_role_applications], ['Contributions en attente', state.data.pending_contributions], ['Notifications non lues', state.data.unread_notifications]].map(([label, value]) => <article className="phase2-stat-card" key={String(label)}><span>{label}</span><strong>{value}</strong></article>)}
-  </section>}</AdminFrame>;
+  </section>}<StorageOperations/></AdminFrame>;
 }
 function UserList({ roleFilter }: { roleFilter?: 'student' | 'parent' }) {
   const [query, setQuery] = useState(''); const [committed, setCommitted] = useState(''); const [offset, setOffset] = useState(0); const [busyId, setBusyId] = useState(''); const [actionError, setActionError] = useState('');
