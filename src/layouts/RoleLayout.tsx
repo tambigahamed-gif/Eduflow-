@@ -89,11 +89,9 @@ export function TeacherLayout() {
   return <RoleLayout role="teacher" title="Espace enseignant" links={[
     { to: '/teacher/dashboard', label: 'Tableau de bord', icon: GraduationCap },
     { to: '/teacher/profile', label: 'Mon profil', icon: Users },
-    { to: '/teacher/contributions', label: 'Mes contributions', icon: BookOpen },
-    { to: '/teacher/courses', label: 'Mes cours proposés', icon: GraduationCap },
-    { to: '/teacher/learning-contributions', label: 'Leçons, vidéos et ressources', icon: FileText },
+    { to: '/teacher/contributions', label: 'Mes contenus', icon: FileText },
     { to: '/teacher/assessments', label: 'Mes évaluations', icon: ClipboardCheck },
-    { to: '/teacher/resources', label: 'Mes ressources', icon: BriefcaseBusiness },
+    { to: '/access-request', label: 'Candidature et suivi', icon: BriefcaseBusiness },
     { to: '/teacher/statistics', label: 'Statistiques', icon: ShieldCheck },
     { to: '/teacher/settings', label: 'Paramètres', icon: Settings },
   ]} />;

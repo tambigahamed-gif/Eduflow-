@@ -5,6 +5,7 @@ import { useAuth } from '../../app/AuthContext';
 import { ConfigNotice } from '../../components/ConfigNotice';
 import { supabase } from '../../lib/supabase';
 import type { Database, RequestedRole, TeacherApplicationStatus } from '../../types/database';
+import { teacherApplicationJourney } from './teacherApplicationJourney';
 
 type Application = Database['public']['Tables']['role_applications']['Row'];
 type ApplicationDocument = Database['public']['Tables']['teacher_application_documents']['Row'];
@@ -19,6 +20,16 @@ function safeFileName(name: string) { return name.normalize('NFKD').replace(/[^a
 function applicationStatus(application: Application): TeacherApplicationStatus {
   if (application.requested_role !== 'teacher') return application.status;
   return application.review_status ?? application.status;
+}
+
+function TeacherJourney({ status }: { status: TeacherApplicationStatus | null }) {
+  const journey = teacherApplicationJourney(status);
+  const steps = ['Créer un compte de base', 'Déposer ou compléter le dossier', 'Examen administratif', 'Accès enseignant après approbation'];
+  return <section className={`phase2-card role-journey role-journey-${journey.state}`} aria-label="Étapes de candidature enseignante"><h2>{journey.heading}</h2><p>{journey.description}</p><ol className="journey-steps">{steps.map((step, index) => {
+    const number = index + 1;
+    const done = journey.state === 'approved' || number < journey.activeStep;
+    return <li key={step} className={`journey-step${done ? ' is-done' : number === journey.activeStep ? ' is-current' : ''}`} aria-current={number === journey.activeStep && journey.state !== 'approved' ? 'step' : undefined}><span className="journey-step-number">{done ? <CheckCircle2 size={15}/> : number}</span><span>{step}</span></li>;
+  })}</ol></section>;
 }
 
 export function RoleApplicationPage() {
@@ -135,12 +146,13 @@ export function RoleApplicationPage() {
   const currentStatus = teacherApplication ? applicationStatus(teacherApplication) : null;
 
   return <main className="role-request-page">
-    <Link to={roles.includes('student') ? '/dashboard' : roles.includes('parent') ? '/parent/dashboard' : '/'} className="role-back"><ArrowLeft size={16} /> Retour à mon espace</Link>
-    <header className="role-request-heading"><span className="role-request-icon"><BriefcaseBusiness size={21} /></span><p className="eyebrow">Espaces eduschole</p><h1>Candidature et demandes d’accès</h1><p>Les demandes parent historiques et les candidatures enseignantes sont examinées par l’administration. Une candidature ne modifie pas les rôles de ce compte.</p></header>
+    <Link to={roles.includes('admin') ? '/admin' : roles.includes('teacher') ? '/teacher/dashboard' : roles.includes('parent') ? '/parent/dashboard' : roles.includes('student') ? '/dashboard' : '/'} className="role-back"><ArrowLeft size={16} /> Retour à mon espace</Link>
+    <header className="role-request-heading"><span className="role-request-icon"><BriefcaseBusiness size={21} /></span><p className="eyebrow">Espaces eduschole</p><h1>Candidature enseignant et demandes de rôle</h1><p>Un nouveau parent choisit « Parent » à l’inscription puis associe l’élève avec son accord. Cette page sert aux candidatures enseignantes et aux demandes historiques d’ajout d’un rôle à un compte existant; aucune demande ne crée un lien parent-enfant.</p></header>
+    {role === 'teacher' && <TeacherJourney status={currentStatus}/>}
     {roles.includes('admin') && <div className="phase2-notice phase2-notice-info"><CheckCircle2 size={18} /> Ce compte dispose déjà d’un accès administrateur. Aucun rôle admin ne peut être demandé depuis un formulaire public.</div>}
     {available.length > 0 && <form className="role-request-form" onSubmit={(event) => void submit(event)}>
-      <label className="phase2-field">Espace demandé<select value={role} onChange={(event) => setRole(event.target.value as RequestedRole)}>{available.map((candidate) => <option key={candidate} value={candidate}>{candidate === 'parent' ? 'Parent (demande historique)' : 'Enseignant'}</option>)}</select></label>
-      {role === 'parent' ? <div className="phase2-notice phase2-notice-info"><Users size={18} /> Pour créer un compte parent indépendant, utilise l’inscription et sélectionne « Parent ». Cette demande historique ne lie aucun enfant; chaque lien exige ensuite le code et le consentement de l’élève.</div> : <>
+      <label className="phase2-field">Espace demandé<select value={role} onChange={(event) => setRole(event.target.value as RequestedRole)}>{available.map((candidate) => <option key={candidate} value={candidate}>{candidate === 'parent' ? 'Parent · ajouter à ce compte' : 'Enseignant'}</option>)}</select></label>
+      {role === 'parent' ? <div className="phase2-notice phase2-notice-info"><Users size={18} /> Cette demande ajoute un espace Parent à votre compte existant après examen administratif. Pour un compte parent indépendant, choisissez « Parent » à l’inscription. Dans les deux cas, cette demande ne lie aucun enfant : chaque liaison exige ensuite un code et le consentement de l’élève.</div> : <>
         {teacherApplication && <div className={`phase2-notice phase2-notice-${currentStatus === 'rejected' ? 'error' : 'info'}`}><Clock3 size={18} /><span>Statut : <strong>{currentStatus ? statusLabels[currentStatus] : 'En attente'}</strong>{teacherApplication.review_note ? ` · ${teacherApplication.review_note}` : ''}{currentStatus === 'changes_requested' ? ' Vous pouvez compléter puis soumettre à nouveau votre dossier.' : ''}</span></div>}
         {!canEditTeacher && <p className="phase2-help">Le dossier est en cours d’examen ou déjà accepté. Seule l’administration peut décider de la suite.</p>}
         <fieldset disabled={!canEditTeacher}><legend>Informations de candidature</legend>
@@ -161,7 +173,7 @@ export function RoleApplicationPage() {
         </fieldset>
       </>}
       {message && <p className="phase2-notice" role="status">{message}</p>}
-      {role === 'parent' && <button className="phase2-button" type="submit" disabled={busy}>{busy ? 'Envoi…' : 'Envoyer la demande parent'}</button>}
+      {role === 'parent' && <button className="phase2-button" type="submit" disabled={busy}>{busy ? 'Envoi…' : 'Demander l’espace Parent supplémentaire'}</button>}
     </form>}
     <section className="phase2-card role-application-history"><h2>Mes demandes et historique</h2>{loading ? <p className="phase2-state">Chargement des demandes…</p> : error ? <p role="alert" className="phase2-alert phase2-alert-error">{error}</p> : !applications.length ? <p className="phase2-empty">Aucune demande enregistrée.</p> : <ul className="phase2-list">{applications.map((application) => {
       const status = application.requested_role === 'teacher' ? applicationStatus(application) : application.status;

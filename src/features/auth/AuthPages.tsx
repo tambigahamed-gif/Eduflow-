@@ -111,7 +111,8 @@ export function LoginPage() {
   const location = useLocation();
   const { user } = useAuth();
   const from = (location.state as { from?: string } | null)?.from;
-  const redirectTarget = safeInternalRedirect(from);
+  const teacherIntent = new URLSearchParams(location.search).get('intent') === 'teacher';
+  const redirectTarget = safeInternalRedirect(from, teacherIntent ? '/access-request' : '/dashboard');
 
   useEffect(() => {
     if (user) navigate(redirectTarget, { replace: true });
@@ -177,7 +178,7 @@ export function RegisterPage() {
   const teacherIntent = new URLSearchParams(location.search).get('intent') === 'teacher';
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
-  const [accountType, setAccountType] = useState<'student' | 'parent'>('student');
+  const [accountType, setAccountType] = useState<'student' | 'parent'>(() => new URLSearchParams(location.search).get('role') === 'parent' ? 'parent' : 'student');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -230,13 +231,17 @@ export function RegisterPage() {
       navigate(nextPath, { replace: true });
       return;
     }
-    setSuccessMessage('Compte créé. Consulte ta boîte de réception et confirme ton adresse email pour poursuivre.');
+    setSuccessMessage(teacherIntent
+      ? 'Compte créé. Confirme ton adresse email; le lien de confirmation te conduira au dépôt de candidature enseignant.'
+      : accountType === 'parent'
+        ? 'Compte parent créé. Confirme ton adresse email, puis demande à l’élève de générer un code de liaison.'
+        : 'Compte créé. Consulte ta boîte de réception et confirme ton adresse email pour poursuivre.');
   };
 
   return (
-    <AuthFrame title="Crée ton espace." description={accountType === 'parent' ? 'Crée ton compte parent. Ton enfant conserve son propre compte et autorise chaque liaison.' : 'Commence par ton compte; tu choisiras ton niveau et ta classe à l’étape suivante.'}>
+    <AuthFrame title={teacherIntent ? 'Crée ton compte avant de candidater.' : 'Crée ton espace.'} description={teacherIntent ? 'Choisis un compte de base, puis dépose ton dossier. L’accès enseignant ne sera activé qu’après approbation administrative.' : accountType === 'parent' ? 'Crée ton compte parent. Ton enfant conserve son propre compte et autorise chaque liaison.' : 'Commence par ton compte; tu choisiras ton niveau et ta classe à l’étape suivante.'}>
       <form className="auth-form" onSubmit={(event) => void submit(event)} noValidate>
-        <label className="form-field"><span>Type de compte</span><select value={accountType} onChange={(event) => setAccountType(event.target.value as 'student' | 'parent')}><option value="student">Élève</option><option value="parent">Parent</option></select></label>
+        <label className="form-field"><span>{teacherIntent ? 'Type de compte de base' : 'Type de compte'}</span><select value={accountType} onChange={(event) => setAccountType(event.target.value as 'student' | 'parent')}><option value="student">Élève</option><option value="parent">Parent</option></select></label>
         <div className="form-row-two">
           <TextField label="Prénom" value={firstName} onChange={setFirstName} autoComplete="given-name" placeholder="Ton prénom" />
           <TextField label="Nom" value={lastName} onChange={setLastName} autoComplete="family-name" placeholder="Ton nom" />
@@ -255,14 +260,18 @@ export function RegisterPage() {
         </button>
         <p className="form-small-note">L’inscription crée uniquement un compte élève ou parent. Les rôles enseignant et administrateur ne peuvent pas être choisis ici. {accountType === 'parent' && 'La liaison à un élève exige ensuite son accord.'}</p>
       </form>
-      <aside className="teacher-path-card" aria-labelledby="teacher-path-title">
+      {teacherIntent ? <aside className="teacher-path-card teacher-path-steps" aria-label="Étapes de candidature enseignante">
+        <strong>Ton parcours enseignant</strong>
+        <ol><li>Créer un compte de base élève ou parent.</li><li>Déposer ton dossier et tes justificatifs.</li><li>Suivre l’examen et la décision de l’administration.</li></ol>
+        <p>Aucune inscription publique ne crée le rôle enseignant ou administrateur.</p>
+      </aside> : <aside className="teacher-path-card" aria-labelledby="teacher-path-title">
         <strong id="teacher-path-title">Tu enseignes ?</strong>
         <p>Le rôle enseignant n’est jamais attribué à l’inscription. Crée un compte élève ou parent, puis dépose une candidature examinée par l’administration.</p>
         <div className="teacher-path-actions">
           <Link to="/register?intent=teacher">Créer un compte puis candidater <ArrowRight size={15} /></Link>
-          <Link to="/access-request">J’ai déjà un compte</Link>
+          <Link to="/login?intent=teacher">J’ai déjà un compte · me connecter</Link>
         </div>
-      </aside>
+      </aside>}
       <p className="auth-switch">Tu as déjà un compte ? <Link to="/login">Se connecter</Link></p>
     </AuthFrame>
   );

@@ -887,6 +887,31 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .role-application-history { margin-top: 20px; }
 .role-application-footnote { display: flex; align-items: flex-start; gap: 8px; color: #77839a; font-size: 9px; line-height: 1.6; }
 .role-application-footnote svg { flex: 0 0 auto; color: #92710b; }
+.teacher-path-steps ol { display: grid; gap: 7px; margin: 10px 0; padding-left: 19px; color: #45536c; font-size: 11px; line-height: 1.55; }
+.teacher-path-steps > p { margin-bottom: 0; }
+.parent-link-journey, .role-journey { margin-block: 16px; }
+.role-journey > h2, .parent-link-journey > h2 { margin: 0 0 7px; color: var(--navy); font-size: 17px; }
+.role-journey > p { margin: 0; color: #68758d; font-size: 12px; line-height: 1.65; }
+.journey-steps { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 9px; margin: 17px 0 11px; padding: 0; list-style: none; }
+.journey-step { display: flex; align-items: flex-start; gap: 8px; min-width: 0; padding: 10px; border: 1px solid #e6eaf1; border-radius: 12px; color: #69758a; background: #fafbfe; font-size: 10px; font-weight: 650; line-height: 1.45; }
+.journey-step-number { display: grid; flex: 0 0 24px; width: 24px; height: 24px; place-items: center; border-radius: 50%; color: #63708a; background: #edf0f6; font-size: 11px; }
+.journey-step.is-current { border-color: #93b5fb; color: #173b82; background: #f1f6ff; }
+.journey-step.is-current .journey-step-number { color: #fff; background: var(--blue); }
+.journey-step.is-done { border-color: #cde9d6; color: #285e3c; background: #f3fbf5; }
+.journey-step.is-done .journey-step-number { color: #fff; background: #2f9b5c; }
+.teacher-content-hub > .phase2-notice { margin: 16px 0; }
+.teacher-content-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; margin-block: 16px; }
+.teacher-content-card { display: flex; align-items: center; gap: 13px; min-height: 100px; padding: 17px; border: 1px solid #e4e9f2; border-radius: 16px; color: #172554; background: #fff; box-shadow: 0 8px 22px rgba(23,37,84,.035); transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease; }
+.teacher-content-card:hover { transform: translateY(-2px); border-color: #a9c4fb; box-shadow: 0 13px 28px rgba(23,37,84,.08); }
+.teacher-content-card-primary { border-color: #b8cdf6; background: linear-gradient(135deg,#f2f7ff,#fff); }
+.teacher-content-card-icon { display: grid; flex: 0 0 42px; width: 42px; height: 42px; place-items: center; border-radius: 13px; color: var(--blue); background: #e9f1ff; }
+.teacher-content-card-copy { display: flex; flex: 1; flex-direction: column; gap: 5px; min-width: 0; }
+.teacher-content-card-copy strong { font-size: 13px; }
+.teacher-content-card-copy small { color: #68758d; font-size: 11px; line-height: 1.55; }
+.teacher-content-card-arrow { flex: 0 0 auto; color: #71809b; }
+.teacher-content-assessment { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.teacher-content-assessment h2 { margin: 0 0 5px; color: var(--navy); font-size: 16px; }
+.teacher-content-assessment p { margin: 0; color: #68758d; font-size: 11px; line-height: 1.6; }
 
 @media (max-width: 920px) {
   .role-sidebar { width: 236px; }
@@ -922,6 +947,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .phase2-actions .phase2-button { flex: 1 1 auto; }
   .role-request-page { width: calc(100% - 28px); margin-top: 17px; }
   .role-request-heading, .role-request-form { padding: 17px; }
+  .journey-steps, .teacher-content-grid { grid-template-columns: 1fr; }
+  .journey-step { align-items: center; min-height: 46px; }
+  .teacher-content-card { min-height: 82px; padding: 14px; }
+  .teacher-content-assessment { align-items: flex-start; flex-direction: column; }
   .phase2-pagination { justify-content: center; flex-wrap: wrap; }
 }
 @media (max-width: 430px) {

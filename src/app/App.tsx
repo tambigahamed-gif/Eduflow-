@@ -20,6 +20,7 @@ import { AdminDashboard, AdminUsersPage, AdminStudentsPage, AdminParentsPage, Ad
 import { LearningCatalogPage, SubjectLearningPage, CourseLearningPage, ChapterLearningPage, LessonLearningPage, VideoLibraryPage, VideoWatchPage, ResourceLibraryPage, LearningFavoritesPage, LearningHistoryPage } from '../features/learning/StudentLearning';
 import { CurriculumAdminPage, LearningContentAdminPage } from '../features/administration/LearningAdmin';
 import { TeacherLearningSubmissionsPage } from '../features/teachers/TeacherLearningSubmissions';
+import { TeacherContentHubPage } from '../features/teachers/TeacherContentHubPage';
 import { StudentAssessmentsPage, StudentAssessmentAttemptPage } from '../features/assessments/StudentAssessments';
 import { AssessmentAdminPage } from '../features/assessments/AssessmentAdmin';
 import { TeacherAssessmentsPage } from '../features/assessments/TeacherAssessments';
@@ -34,7 +35,7 @@ function AccountGate({ required, studentFlow = false }: { required?: AppRole; st
   if (loading || (user && accountLoading)) return <div className="full-state"><span className="spinner" aria-hidden="true" />Chargement de ton espace…</div>;
   if (!user) return <Navigate to="/login" replace state={{ from: `${location.pathname}${location.search}${location.hash}` }} />;
   if (accountError) return <div className="full-state"><div className="state-card"><h1>Ton espace n’est pas encore prêt</h1><p>{accountError}</p><button className="button button-primary" onClick={() => void refreshAccount()} type="button">Réessayer</button></div></div>;
-  if (required && !roles.includes(required)) return <div className="full-state"><div className="state-card"><h1>Accès indisponible</h1><p>Ce compte ne possède pas le rôle requis. Les accès parent et enseignant nécessitent une approbation, et aucun compte ne peut devenir administrateur depuis l’inscription publique.</p><a className="button button-outline" href="/access-request">Voir les demandes d’accès</a></div></div>;
+  if (required && !roles.includes(required)) return <div className="full-state"><div className="state-card"><h1>Accès indisponible</h1><p>{required === 'parent' ? 'Ce compte ne possède pas l’espace Parent. Pour ajouter cet espace à votre compte actuel, une demande peut être examinée par l’administration. Dans tous les cas, le lien vers un enfant exige ensuite son code et son accord.' : required === 'teacher' ? 'Ce compte ne possède pas encore le rôle Enseignant. Déposez ou suivez votre candidature; seul l’administrateur peut activer ce rôle après examen.' : 'Ce compte ne possède pas le rôle requis. Aucun compte ne peut devenir administrateur depuis l’inscription publique.'}</p><a className="button button-outline" href="/access-request">{required === 'parent' ? 'Demander un espace Parent sur ce compte' : required === 'teacher' ? 'Déposer ou suivre ma candidature' : 'Voir les demandes d’accès'}</a></div></div>;
   if (studentFlow && location.pathname !== '/onboarding' && !studentProfile) return <Navigate to="/onboarding" replace />;
   if (studentFlow && location.pathname === '/onboarding' && studentProfile) return <Navigate to="/dashboard" replace />;
   return <Outlet />;
@@ -103,7 +104,8 @@ export function App() {
               <Route path="/teacher/dashboard" element={<TeacherDashboard />} />
               <Route path="/teacher/settings" element={<AccountSettingsPage role="teacher" />} />
               <Route path="/teacher/profile" element={<TeacherProfilePage />} />
-              <Route path="/teacher/contributions" element={<TeacherSubmissionsPage />} />
+              <Route path="/teacher/contributions" element={<TeacherContentHubPage />} />
+              <Route path="/teacher/legacy-contributions" element={<TeacherSubmissionsPage />} />
               <Route path="/teacher/resources" element={<TeacherResourcesPage />} />
               <Route path="/teacher/courses" element={<TeacherCoursesPage />} />
               <Route path="/teacher/statistics" element={<TeacherStatisticsPage />} />

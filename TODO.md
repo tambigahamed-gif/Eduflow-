@@ -189,3 +189,12 @@ L’audit initial et la recherche technique sont consignés dans `STOCKAGE_VIDEO
 - [ ] N’ajouter que des migrations additives, avec RLS et RPC autorisées par rôle, validations de type, taille et contenu de fichier; aucun accès à des vidéos non publiées ni aux élèves d’une autre classe, aucun rôle attribuable par le client. Ne jamais appliquer de migration sur une instance distante pendant cette étape.
 - [ ] Fournir la liste des variables serveur R2/Supabase et les réglages CORS à effectuer dans Cloudflare/Vercel, sans valeur de secret dans le dépôt. L’environnement local actuel n’a ni `.env` ni `.env.local`; signaler les scénarios live Auth/RLS/Storage non testés tant que les services ne sont pas configurés.
 - [ ] Tester localement build, TypeScript, lint, tests, validation de types/tailles, cycle multipart avec API mockée, progression/annulation, autorisations autorisée/refusée, lecteur HTTP Range/mock, PDF/images et responsive. Distinguer les tests locaux des tests sur le véritable site. Aucun déplacement ou effacement de ressource originale avant vérification complète.
+
+## Orientation des parcours parent et enseignant — 15 décembre 2026
+- [x] Clarifier le consentement parent, guider les étapes de liaison et différencier les erreurs RPC connues sans exposer d’identité d’élève.
+- [x] Distinguer la création d’un compte parent d’une demande historique de rôle parent supplémentaire; cette dernière ne crée pas de liaison.
+- [x] Rendre explicites la candidature, la revue administrative et l’activation enseignant après approbation.
+- [x] Regrouper la navigation des contenus enseignant derrière « Mes contenus » tout en conservant les pages historiques accessibles.
+- [x] Ajouter des tests unitaires aux messages de liaison connus et à l’étape de candidature affichée.
+- [ ] Valider les scénarios complets Auth/RLS/Storage sur un projet Supabase de test avec des comptes parent, élève, enseignant et administrateur.
+- [ ] La gestion complète de modification, remplacement et suppression de fichiers reste dans le chantier stockage; cette harmonisation ne la revendique pas comme achevée.
