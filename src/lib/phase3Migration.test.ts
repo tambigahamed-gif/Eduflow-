@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 const migration = readFileSync('supabase/migrations/20261116060000_phase3_pedagogical_system.sql', 'utf8');
 const phase2Migration = readFileSync('supabase/migrations/20261114120000_phase2_user_spaces.sql', 'utf8');
 const teacherUpload = readFileSync('src/features/teachers/TeacherLearningSubmissions.tsx', 'utf8');
+const uploadValidation = readFileSync('src/lib/uploadValidation.ts', 'utf8');
 
 describe('contrats statiques de la migration Phase 3 (tests locaux, sans Supabase)', () => {
   it('active RLS sur chaque table créée et ne contient aucune suppression/desactivation destructive', () => {
@@ -82,8 +83,11 @@ describe('contrats statiques de la migration Phase 3 (tests locaux, sans Supabas
       'text/plain',
     ]) {
       expect(migration).toContain(mime);
-      expect(teacherUpload).toContain(mime);
+      expect(uploadValidation).toContain(mime);
     }
+    expect(teacherUpload).toContain("validateUploadFile(file, 'resource')");
+    expect(teacherUpload).toContain('getUploadMime(file, \'resource\')');
+    expect(readFileSync('src/features/administration/LearningAdmin.tsx', 'utf8')).toContain("validateUploadFile(file, 'resource')");
     for (const legacyVideoMime of ['video/mp4', 'video/webm']) {
       expect(migration).toContain(legacyVideoMime);
       expect(phase2Migration).toContain(legacyVideoMime);

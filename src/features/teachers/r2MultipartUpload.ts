@@ -45,7 +45,7 @@ export async function uploadR2Video(
   signal: AbortSignal,
   onProgress: (loadedBytes: number, totalBytes: number) => void,
 ): Promise<UploadedFile> {
-  const metadata = { submissionId, fileName: file.name, mimeType: file.type, fileSize: file.size, fileLastModified: file.lastModified };
+  const metadata = { submissionId, fileName: file.name, mimeType: file.type || 'video/mp4', fileSize: file.size, fileLastModified: file.lastModified };
   const resumed = await api<ResumeResult>(token, { action: 'resume', ...metadata }, signal);
   if (!resumed.exists && resumed.completed) return { uploaded: true, fileId: resumed.fileId, objectKey: resumed.objectKey, fileName: resumed.fileName, mimeType: resumed.mimeType, fileSize: resumed.fileSize };
   const start: UploadStart = resumed.exists ? resumed : await api<UploadStart>(token, { action: 'begin', ...metadata }, signal);

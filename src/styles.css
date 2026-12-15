@@ -1325,3 +1325,25 @@ a.learning-card:hover { transform: translateY(-2px); border-color: #bfd0f3; box-
   .role-page-content .phase2-admin .phase2-page-head { padding-left: 13px; }
   .role-page-content :is(.phase2-button, .phase2-pagination button) { min-height: 44px; }
 }
+
+/* Shared private-file picker for teacher contributions and admin resources */
+.upload-picker { display: grid; gap: 8px; min-width: 0; }
+.upload-picker-label { color: var(--navy); font-size: 13px; font-weight: 700; }
+.upload-picker-drop { position: relative; display: grid; justify-items: center; gap: 8px; padding: 22px 16px; border: 1px dashed #9aa9c2; border-radius: 14px; color: #40516f; background: #f8faff; text-align: center; cursor: pointer; transition: border-color .16s ease, background .16s ease, box-shadow .16s ease; }
+.upload-picker-drop:hover, .upload-picker-dragging { border-color: var(--blue); background: #f1f6ff; }
+.upload-picker-drop:focus-within { outline: 3px solid rgba(37,99,235,.22); outline-offset: 2px; border-color: var(--blue); }
+.upload-picker-drop strong { color: var(--blue); }
+.upload-picker-drop small { color: #6b7890; font-size: 12px; }
+.upload-picker .upload-picker-input { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; overflow: hidden; border: 0; clip: rect(0,0,0,0); white-space: nowrap; clip-path: inset(50%); }
+.upload-picker-disabled { opacity: .55; cursor: not-allowed; }
+.upload-picker-selected { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; padding: 10px 12px; border: 1px solid #dce4f0; border-radius: 10px; background: #fff; }
+.upload-picker-selected > span { display: grid; min-width: 0; gap: 3px; }
+.upload-picker-selected strong { overflow-wrap: anywhere; color: var(--navy); font-size: 13px; }
+.upload-picker-selected small { color: #6b7890; font-size: 12px; }
+.upload-picker-remove { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 6px; padding: 7px 9px; border: 1px solid #dce4f0; border-radius: 8px; color: #495a75; background: #fff; font: inherit; font-size: 12px; cursor: pointer; }
+.upload-picker-remove:disabled { cursor: not-allowed; opacity: .55; }
+.upload-picker-error { margin: 0; color: #a12b25; font-size: 13px; }
+@media (max-width: 520px) {
+  .upload-picker-drop { padding: 18px 12px; }
+  .upload-picker-selected { align-items: flex-start; flex-direction: column; }
+}
